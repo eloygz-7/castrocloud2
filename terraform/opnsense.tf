@@ -19,6 +19,9 @@ resource "proxmox_download_file" "opnsense" {
   checksum_algorithm      = "sha256"
   decompression_algorithm = "bz2"
   upload_timeout          = 3600
+  # A URL dá o tamaño do .bz2 e o almacén o do .iso descomprimido: sen isto,
+  # Terraform volvería baixar a ISO en cada plan
+  overwrite = false
 }
 
 resource "proxmox_virtual_environment_vm" "opnsense" {

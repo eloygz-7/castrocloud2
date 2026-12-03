@@ -32,9 +32,9 @@ variable "contedores" {
   }))
   default = {
     ct-nextcloud = { nodo = "pve1", vm_id = 211, vlan = "servizos", ip = "10.10.10.11", ram = 1536, disco = 10, nucleos = 2 } # Nextcloud e o seu MySQL
-    ct-web       = { nodo = "pve3", vm_id = 212, vlan = "servizos", ip = "10.10.10.12", ram = 512, disco = 4, nucleos = 1 }   # WordPress con Nginx e MySQL
-    ct-servizos  = { nodo = "pve3", vm_id = 213, vlan = "servizos", ip = "10.10.10.13", ram = 512, disco = 2, nucleos = 1 }   # lldap e Bind9
-    ct-zabbix    = { nodo = "pve3", vm_id = 214, vlan = "xestion", ip = "10.10.20.11", ram = 1024, disco = 4, nucleos = 1 }   # Zabbix e o seu MySQL
+    ct-web       = { nodo = "pve3", vm_id = 212, vlan = "servizos", ip = "10.10.10.12", ram = 512, disco = 8, nucleos = 1 }   # WordPress con Nginx e MySQL
+    ct-servizos  = { nodo = "pve3", vm_id = 213, vlan = "servizos", ip = "10.10.10.13", ram = 512, disco = 3, nucleos = 1 }   # lldap e Bind9
+    ct-zabbix    = { nodo = "pve3", vm_id = 214, vlan = "xestion", ip = "10.10.20.11", ram = 1024, disco = 6, nucleos = 1 }   # Zabbix e o seu MySQL
   }
 }
 
