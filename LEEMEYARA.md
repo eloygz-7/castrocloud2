@@ -303,6 +303,9 @@ dejar el NAT de los nodos solo para `10.99.0.0/30`.
 | Disco de contenedor de ZFS a Ceph | ZFS comprime y ext4 sobre RBD no: ct-web (2,4 GB en ZFS) se llenó al 100 % en 4 GB y Docker no arrancaba. Mirar `df` antes de mover y ampliar con `pct resize` (y `disco` en `variables.tf`) |
 | OSD de Ceph en el disco USB | 1 MB/s y 300 ms de latencia: los discos de Ceph van en el NVMe |
 | ISO de OPNsense en cada `plan` | La URL da el tamaño del `.bz2`: `overwrite = false` |
+| LAN de OPNsense vuelve a `.101` | Queda un `dhclient` de la WAN de fábrica: reiniciar OPNsense tras cambiar IP en la consola |
+
+Las incidencias, para el profesor, se anotan en gallego en `documentos/Incidencias.md`.
 
 ---
 

@@ -39,11 +39,15 @@ ssh root@192.168.0.213 'bash -s' < scripts/configurar-nat.sh
 
 ## 3. Interfaces (consola, opcións 1 e 2)
 
-1. Opción **1) Assign interfaces**: LAGG non; VLANs si, sobre `vtnet1`, etiquetas 10, 20 e 30.
-   WAN = `vtnet0`; LAN = `vtnet1`; OPT1 = `vlan010`; OPT2 = `vlan020`; OPT3 = `vlan030`.
+1. Opción **1) Assign interfaces**: LAGG non; VLANs **non** (créanse despois na
+   web, apartado 4, onde se ven os nomes; na consola o nome da VLAN non é
+   `vlan010` e a asignación falla). WAN = `vtnet0`; LAN = `vtnet1`; sen opcionais.
 2. Opción **2) Set interface IP address**, con IP fixas e sen DHCP:
-   WAN `10.99.0.2/30` con pasarela `10.99.0.1`; LAN `192.168.56.2/24`;
-   OPT1 `10.10.10.1/24`; OPT2 `10.10.20.1/24`; OPT3 `10.10.30.1/24`.
+   WAN `10.99.0.2/30` con pasarela `10.99.0.1`; LAN `192.168.56.2/24`.
+3. **Reiniciar OPNsense (opción 6)** despois de cambiar as IP. Ao instalalo, a
+   WAN de fábrica era `vtnet1` por DHCP, e ese `dhclient` segue vivo ata
+   reiniciar: o servidor DHCP de VirtualBox (`vboxnet0`) devólvelle
+   `192.168.56.101` e pisa a IP fixa da LAN (ver `documentos/Incidencias.md`).
 
 ## 4. Web (https://192.168.56.2)
 
