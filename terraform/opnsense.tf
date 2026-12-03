@@ -1,7 +1,7 @@
 # CastroCloud · OPNsense: cortalumes e enrutador das VLANs.
 #
-# Máquina virtual en pve1, replicada a pve3 e con alta dispoñibilidade como os
-# demais servidores. Terraform crea a MV co DVD de instalación; a instalación
+# Máquina virtual en pve1, co disco en Ceph e con alta dispoñibilidade como os
+# demais servidores (se cae pve1, arranca en pve3). Terraform crea a MV co DVD de instalación; a instalación
 # e a configuración inicial fanse na consola e na web (opnsense/LEEME.md), e a
 # configuración final gárdase en opnsense/config.xml.
 #
@@ -39,7 +39,7 @@ resource "proxmox_virtual_environment_vm" "opnsense" {
   }
 
   disk {
-    datastore_id = proxmox_storage_zfspool.datos.id
+    datastore_id = var.ceph.almacen
     interface    = "scsi0"
     size         = var.opnsense.disco
     discard      = "on"
@@ -71,22 +71,10 @@ resource "proxmox_virtual_environment_vm" "opnsense" {
   }
 }
 
-resource "proxmox_replication" "opnsense" {
-  for_each = toset(sort(tolist(setsubtract(local.servizos, [var.opnsense.nodo]))))
-
-  id       = "${proxmox_virtual_environment_vm.opnsense.vm_id}-0"
-  target   = each.key
-  type     = "local"
-  schedule = var.replicacion_cada
-  comment  = "opnsense -> ${each.key}"
-}
-
 resource "proxmox_haresource" "opnsense" {
   resource_id  = "vm:${proxmox_virtual_environment_vm.opnsense.vm_id}"
   state        = "started"
   max_restart  = 1
   max_relocate = 1
   comment      = "opnsense (Terraform)"
-
-  depends_on = [proxmox_replication.opnsense]
 }

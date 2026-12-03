@@ -70,15 +70,31 @@ variable "dns" {
 }
 
 variable "disco_zfs" {
-  description = "Disco de cada nodo para o pool ZFS «datos» (o segundo disco da MV, baleiro)"
+  description = "Disco de cada nodo para o pool ZFS «datos» (o segundo disco da MV, baleiro). Desde Ceph xa non garda os servidores"
   type        = string
   default     = "/dev/sdb"
 }
 
-variable "replicacion_cada" {
-  description = "Cada canto se replican os contedores ao outro nodo de servizos (formato de calendario de systemd)"
-  type        = string
-  default     = "*/5"
+# --- Ceph: almacenamento compartido entre os tres nodos (ceph.tf e scripts/configurar-ceph.sh) ---
+
+variable "ceph" {
+  description = <<-EOT
+    Rede e almacenamento de Ceph. A rede vai nunha tarxeta propia de cada nodo
+    (a terceira da MV, enp0s9), separada da wifi e da troncal. O almacenamento
+    (pool RBD) créao scripts/configurar-ceph.sh; Terraform só o usa polo nome.
+  EOT
+  type = object({
+    interface = string
+    rede      = string
+    ips       = map(number)
+    almacen   = string
+  })
+  default = {
+    interface = "enp0s9"
+    rede      = "10.30.0"
+    ips       = { pve1 = 11, pve2 = 12, pve3 = 13 }
+    almacen   = "ceph-datos"
+  }
 }
 
 # Un Proxmox Backup Server en cada nodo (ver configurar-pbs.sh). Os datos de cada

@@ -59,7 +59,11 @@ Equipo Linux de Eloy (VirtualBox)              Equipo Windows (VirtualBox)
 └───────────────┘  │ IaaS · PBS    │
                    └───────────────┘
 Wifi de casa 192.168.0.0/24 (nodos) · troncal VLAN «solo anfitrión» 192.168.56.0/24
+Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11, pve2 .12, pve3 .13
 ```
+
+> **castrocloud2:** esta es la versión nueva del proyecto, con Ceph. El
+> repositorio `castrocloud` queda congelado tal cual estaba; todo cambio va aquí.
 
 - **Proxmox VE 9.2**, 3 nodos. Los servicios solo en pve1 y pve3 (pve2 va lento).
   Con pve1 y pve3 hay quórum.
@@ -79,9 +83,14 @@ Wifi de casa 192.168.0.0/24 (nodos) · troncal VLAN «solo anfitrión» 192.168.
 - **NAT en los nodos:** la wifi no deja pasar MAC anidadas, así que el tráfico
   sale por el nodo (`scripts/configurar-nat.sh`). Ahora cubre `10.99.0.0/30`
   (salida de OPNsense) y `192.168.0.224/27` (servidores actuales).
-- **HA y copias:** replicación ZFS cada 5 minutos pve1 ↔ pve3 con HA y reglas de
-  afinidad estrictas; PBS en los 3 nodos (02:00 copia, 03:30 sincronización,
-  RAID-Z1); `copia-mysql.sh` a las 01:30; informe de Zabbix a las 07:00.
+- **Ceph (código nuevo, pendiente de aplicar):** un OSD por nodo (`/dev/sdf`,
+  puerto SATA 6), 3 monitores, gestores en pve1 y pve3, pool `ceph-datos`
+  (size 3, min_size 2) como almacenamiento RBD. El OSD de pve2 tiene
+  `primary-affinity 0` (guarda copia, no sirve lecturas). Sustituye a la
+  replicación ZFS: el pool ZFS `datos` queda libre (pruebas de restauración).
+- **HA y copias:** HA con reglas de afinidad estrictas (pve1 y pve3) sobre
+  Ceph; PBS en los 3 nodos (02:00 copia, 03:30 sincronización, RAID-Z1);
+  `copia-mysql.sh` a las 01:30; informe de Zabbix a las 07:00.
 - **Web publicada:** router (puerto público 58843) → pve3:8443 → ct-web:443
   (`scripts/publicar-web.sh`). Cuentas de WordPress: `admin` y `yara` (editora).
 
@@ -93,20 +102,21 @@ Wifi de casa 192.168.0.0/24 (nodos) · troncal VLAN «solo anfitrión» 192.168.
 
 Proveedor **bpg/proxmox 0.121** (`versions.tf`, `.terraform.lock.hcl`). Terraform
 1.17. Usa recursos con nombres nuevos (`proxmox_download_file`,
-`proxmox_replication`, `proxmox_haresource`, `proxmox_harule`,
+`proxmox_haresource`, `proxmox_harule`,
 `proxmox_network_linux_bridge`, `proxmox_storage_*`) y alguno clásico
 (`proxmox_virtual_environment_container`, `proxmox_virtual_environment_vm`).
 
 | Fichero | Qué define |
 |---|---|
 | `provider.tf` | Conexión con token de la API (`var.proxmox_api_token`, en `terraform.tfvars`, que no está aquí) |
-| `variables.tf` | Todo lo configurable: `contedores` (nodo, vm_id, vlan, ip, ram, disco, nucleos), `vlans`, `opnsense`, `pbs`, `plantilla_lxc`… |
-| `main.tf` | Plantilla LXC y los 4 contenedores (`servizo`), en `vmbr1` con su VLAN y pasarela `.1` de la VLAN |
-| `almacenamento.tf` | `locals` (`nodos`, `servizos`), pool ZFS `datos` en los 3 nodos y almacenamiento `zfs-datos` |
-| `alta-disponibilidade.tf` | Replicaciones al otro nodo de servicios, recursos de HA y reglas `preferir-pveN` (incluye OPNsense) |
+| `variables.tf` | Todo lo configurable: `contedores` (nodo, vm_id, vlan, ip, ram, disco, nucleos), `vlans`, `ceph`, `opnsense`, `pbs`, `plantilla_lxc`… |
+| `main.tf` | Plantilla LXC y los 4 contenedores (`servizo`), disco en `ceph-datos`, en `vmbr1` con su VLAN y pasarela `.1` de la VLAN |
+| `ceph.tf` | Puente `vmbr3` (red de Ceph, puerto `enp0s9`) en los 3 nodos; Ceph en sí lo instala `configurar-ceph.sh` |
+| `almacenamento.tf` | `locals` (`nodos`, `servizos`), pool ZFS `datos` en los 3 nodos y almacenamiento `zfs-datos` (ya sin servidores) |
+| `alta-disponibilidade.tf` | Recursos de HA y reglas `preferir-pveN` (incluye OPNsense); sin replicación |
 | `copias.tf` | Los PBS como almacenamiento del clúster y la tarea `copia-diaria` |
 | `rede.tf` | Puentes `vmbr1` (troncal con VLANs, puerto `enp0s8`) y `vmbr2` (10.99.0.1/30, salida de OPNsense) |
-| `opnsense.tf` | ISO de OPNsense 26.7, VM 200, su replicación y HA (`var.opnsense_instalado` quita el DVD) |
+| `opnsense.tf` | ISO de OPNsense 26.7, VM 200 con disco en Ceph y HA (`var.opnsense_instalado` quita el DVD) |
 | `outputs.tf` | `inventario_ansible` (genera `ansible/inventario.ini`) |
 | `terraform.tfvars.example` | Plantilla de los datos secretos |
 
@@ -139,7 +149,9 @@ escapar `$` en los Compose (Docker interpola `$`), comentarios en gallego.
 | Script | Dónde corre | Notas |
 |---|---|---|
 | `alta-cliente.sh` | Equipo de admin | lldap por GraphQL (curl, jq), contraseña con `lldap_set_password` por SSH, Nextcloud con `occ` por SSH; CSV en `altas/` |
-| `crear-servidor-iaas.sh` | En un nodo (`ssh root@nodo 'bash -s' < script`) | Plantilla 900N desde Debian 13 cloud, clon ligado, cloud-init; **ya en VLAN 30** (vmbr1, tag 30, IP 10.10.30.100-199) |
+| `crear-servidor-iaas.sh` | En un nodo (`ssh root@nodo 'bash -s' < script`) | Plantilla 900N desde Debian 13 cloud, clon ligado en `ceph-datos`, cloud-init; **ya en VLAN 30** (vmbr1, tag 30, IP 10.10.30.100-199) |
+| `configurar-ceph.sh` | Cada nodo (pve1, pve3, pve2, en ese orden) | `pveceph`: instala, init, mon, mgr, OSD en `/dev/sdf`; el último nodo crea el pool `ceph-datos`; idempotente |
+| `preparar-ceph-virtualbox.sh` / `.ps1` | Equipo Linux (pve1, pve3) / Windows (pve2) | Adaptador 3 en puente sobre el cable (virtio, `enp0s9`) y disco de Ceph en el puerto SATA 6 |
 | `copia-mysql.sh` | Cada servidor (cron) | Captura la salida antes de `grep -q` (por `pipefail`) |
 | `informe-zabbix.py` | ct-zabbix | Solo biblioteca estándar; claves `system.cpu.util`, `vm.memory.util`, `vfs.fs.dependent.size[/,pused]` |
 | `publicar-web.sh` | pve3 | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |

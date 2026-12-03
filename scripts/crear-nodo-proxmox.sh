@@ -26,6 +26,8 @@
 #     Pola wifi, VirtualBox reescribe os enderezos MAC: o nodo ten rede, pero
 #     os contedores de dentro poden quedar sen ela (a demo funciona igual);
 #   - arranque desde o disco e, se está baleiro, desde a ISO do instalador.
+#
+# A tarxeta e o disco de Ceph engádense despois con preparar-ceph-virtualbox.sh.
 
 set -euo pipefail
 

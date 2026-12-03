@@ -14,6 +14,8 @@
 # instalación de Proxmox paraba cun «Guru Meditation» no 69 %.
 # Se Windows ten Hyper-V ou a «integridade da memoria» activada, VirtualBox vai
 # máis lento e menos estable: convén desactivalos (bcdedit /set hypervisorlaunchtype off).
+#
+# A tarxeta e o disco de Ceph engádense despois con preparar-ceph-virtualbox.ps1.
 
 param(
     [string]$Nome = "pve2",

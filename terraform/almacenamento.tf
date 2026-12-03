@@ -1,10 +1,12 @@
-# Almacenamento para a alta dispoñibilidade: un pool ZFS chamado «datos» en
-# cada nodo, sobre un disco propio. Ten que chamarse igual en todos para que
-# Proxmox poida replicar os contedores dun nodo a outro.
+# Almacenamento local: un pool ZFS chamado «datos» en cada nodo, sobre un disco
+# propio. Antes gardaba os servidores e replicábaos entre nodos; desde Ceph
+# (ceph.tf) os servidores están en «ceph-datos» e este pool queda libre (para
+# probas ou restauracións rápidas). Non se borra desde aquí: quitalo de
+# Terraform destruiría o pool.
 
 locals {
-  # O pool créase nos tres nodos (o de pve2 xa existe e non se toca), pero os
-  # servizos só corren e se replican en local.servizos (pve1 e pve3).
+  # Nodos do clúster (Ceph e ZFS van nos tres) e nodos que executan os servizos
+  # (local.servizos: pve1 e pve3).
   nodos    = toset(["pve1", "pve2", "pve3"])
   servizos = toset(var.nodos_servizos)
 }

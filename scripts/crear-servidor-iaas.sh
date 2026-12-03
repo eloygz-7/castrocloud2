@@ -18,13 +18,14 @@
 # pública (sen contrasinal).
 #
 # A primeira vez en cada nodo crea a plantilla (descarga uns 400 MB). Despois
-# cada servidor é un clon ligado da plantilla en ZFS: créase en segundos e só
-# ocupa o que cambia. A copia diaria do clúster tamén o inclúe.
+# cada servidor é un clon ligado da plantilla en Ceph: créase en segundos, só
+# ocupa o que cambia e, como o disco é compartido, pódese mover a outro nodo
+# ou arrancalo nel se o seu cae. A copia diaria do clúster tamén o inclúe.
 
 set -euo pipefail
 
 CLIENTE="${1:-}"; TAMANO="${2:-}"; IP="${3:-}"; CLAVE="${4:-}"
-ALMACEN="${ALMACEN:-zfs-datos}"
+ALMACEN="${ALMACEN:-ceph-datos}"
 PONTE="${PONTE:-vmbr1}"
 VLAN="${VLAN:-30}"
 PASARELA="${PASARELA:-10.10.30.1}"

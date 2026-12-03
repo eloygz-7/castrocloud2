@@ -49,9 +49,9 @@ resource "proxmox_virtual_environment_container" "servizo" {
     swap      = 256
   }
 
-  # O disco vai no ZFS (almacenamento.tf) para poder replicalo aos outros nodos
+  # O disco vai en Ceph (ceph.tf): compartido, calquera nodo pode arrancalo
   disk {
-    datastore_id = proxmox_storage_zfspool.datos.id
+    datastore_id = var.ceph.almacen
     size         = each.value.disco
   }
 
