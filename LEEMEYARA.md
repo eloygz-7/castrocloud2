@@ -90,8 +90,8 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
   replicación ZFS: el pool ZFS `datos` queda libre (pruebas de restauración).
   Los 4 contenedores y OPNsense ya tienen el disco en `ceph-datos`. Los discos
   de Ceph de pve1 y pve3 están en el NVMe (`~/VirtualBox VMs/pveN/`), no en el
-  disco USB: allí iban a 1 MB/s. El de pve2 (24 GB) es el más pequeño y limita
-  la capacidad (al 69 % tras mover todo).
+  disco USB: allí iban a 1 MB/s. El de pve2 se agrandó a 40 GB; los de pve1 y
+  pve3 (32 GB, al 53 %) son ahora los que limitan la capacidad (~30 GB útiles).
 - **Cable de Ceph:** si `cat /sys/class/net/eno1/speed` no da `1000`, Ceph va
   a 1 MB/s: revisar el cable (ya negoció 10 Mb/s una vez).
 - **HA y copias:** HA con reglas de afinidad estrictas (pve1 y pve3) sobre

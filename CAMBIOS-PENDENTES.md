@@ -11,7 +11,7 @@ entrada. Ver `LEEMEYARA.md`, apartado 5.
 - Corte: ningún / uns minutos en WordPress (avisar a Yara)
 -->
 
-## 2026-12-03 · Rematar Ceph (o grosso xa está aplicado)
+## 2026-12-03 · Ceph (aplicado e comprobado; borrar esta entrada ao lela)
 
 Ceph aplicado o 2026-12-03: 3 mon, 3 OSD, `ceph-datos` activo, replicación de
 ZFS quitada (tamén do estado de Terraform), os 4 contedores e OPNsense con
@@ -25,14 +25,11 @@ permite: as regras `preferir-pveN` son estritas.)
 - Commit: o deste día (`preparar-ceph-virtualbox.sh` crea o disco de Ceph no
   disco interno, non no USB).
 - Corte: ningún.
-- Falta, en orde:
-  1. Recomendado: agrandar o disco de Ceph de pve2 (24 GB, ao 69 %; Ceph avisa
-     ao 85 % e deixa de escribir ao 95 %). Con pve2 apagado, en Windows:
-     `VBoxManage modifymedium disk "<cartafol>\pve2\pve2-ceph.vdi" --resize 40960`;
-     ao arrancar, en pve2 (o OSD vai en LVM sobre /dev/sdf):
-     `pvresize /dev/sdf && lvextend -l +100%FREE $(lvs --noheadings -o lv_path $(pvs --noheadings -o vg_name /dev/sdf))`,
-     despois `systemctl stop ceph-osd@2 && ceph-bluestore-tool bluefs-bdev-expand --path /var/lib/ceph/osd/ceph-2 && systemctl start ceph-osd@2`
-     e comprobar con `ceph osd df`.
+- Falta: nada.
+- Disco de Ceph de pve2 agrandado de 24 a 40 GB (`modifymedium --resize`,
+  `pvresize`, `lvextend`, `ceph-bluestore-tool bluefs-bdev-expand` e
+  `ceph osd crush reweight osd.2 0.039`): pasou do 69 % ao 40 %. Agora limitan
+  pve1 e pve3 (32 GB, ao 53 %); `ceph-datos` ten uns 30 GB útiles, ao 52 %.
 
 ## 2026-12-03 · Servidores nas VLANs detrás de OPNsense
 
