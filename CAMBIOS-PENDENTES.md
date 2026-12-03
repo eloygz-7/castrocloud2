@@ -47,7 +47,7 @@ entrada. Ver `LEEMEYARA.md`, apartado 5.
 
 ## 2026-12-03 · Scripts ao día (IP das VLANs, Ceph, proba de restauración)
 
-- Commit: (o deste cambio)
+- Commit: cc6e9a3
 - Corte: ningún.
 - Aplicar:
   - Se `probar-restauracion.sh` está copiado nos nodos (ou en cron), volver a
