@@ -42,8 +42,34 @@ entrada. Ver `LEEMEYARA.md`, apartado 5.
        Despois borrar a plantilla vella de cada nodo (`qm destroy 9001` en pve1,
        `qm destroy 9003` en pve3): `crear-servidor-iaas.sh` créaa de novo en
        Ceph a próxima vez.
-  6. `terraform plan`: só cambios no sitio (descricións), **ningún destroy nin «must be replaced»**. Se algún contedor aparece para substituír, non aplicar e revisar. Despois `terraform apply`.
+  6. `terraform plan`: **ningún destroy nin «must be replaced»**. Se algún contedor aparece para substituír, revisar antes de seguir.
+     O plan tamén mostrará os contedores cambiando de IP e de VLAN: iso é a entrada seguinte (VLANs). **Aquí non se fai `terraform apply`**: Ceph xa queda feito cos pasos anteriores, e un apply agora pasaría os servidores ás VLANs antes de ter OPNsense listo.
   7. Comprobar a HA: `ha-manager migrate ct:212 pve1` (debe moverse sen copiar o disco) e volver con `ha-manager migrate ct:212 pve3`.
+
+## 2026-12-03 · Servidores nas VLANs detrás de OPNsense
+
+Rematar o traballo a medias de `LEEMEYARA.md`, apartado 6. Os pasos de detalle
+están en `opnsense/LEEME.md` (apartados 3 a 7).
+
+- Commit: o código xa está (IP das VLANs en `terraform/variables.tf`).
+- Antes de empezar: **Ceph aplicado** (entrada anterior). Desde castrocloud2,
+  un `terraform apply` sen Ceph recrearía os contedores.
+- Corte: os catro servidores, desde o `terraform apply` (paso 4) ata que remata
+  Ansible (paso 5), uns 15-30 min; a web desde fóra, ata o paso 7. Avisar a Yara.
+- Aplicar, en orde:
+  1. OPNsense, na consola da MV 200 (web de Proxmox): opción 1, VLANs 10, 20 e 30 sobre `vtnet1` (WAN `vtnet0`, LAN `vtnet1`, OPT1-3 = `vlan010`, `vlan020`, `vlan030`); opción 2, IP fixas: WAN `10.99.0.2/30` (pasarela `10.99.0.1`), LAN `192.168.56.2/24`, OPT1 `10.10.10.1/24`, OPT2 `10.10.20.1/24`, OPT3 `10.10.30.1/24`.
+  2. Ruta no equipo de Eloy: `sudo ip route add 10.10.0.0/16 via 192.168.56.2` (pérdese ao reiniciar). Comprobar: `ping -c2 192.168.56.2`.
+  3. Web de OPNsense (`https://192.168.56.2`): asistente (desmarcar «Block private networks» e «Block bogon networks» na WAN), renomear OPT1-3 a SERVIZOS, XESTION e IAAS, alias `REDES_INTERNAS` e as regras da táboa de `opnsense/LEEME.md`, apartado 4.
+  4. `cd terraform && terraform plan`: só cambios no sitio nos contedores (IP, VLAN, pasarela), **ningún destroy nin «must be replaced»**. Despois `terraform apply`.
+  5. Ansible coas IP novas (DNS, LDAP de Nextcloud, Zabbix, enderezo de WordPress):
+     `terraform output -raw inventario_ansible > ../ansible/inventario.ini && cd ../ansible && ansible servidores -m ping && ansible-playbook sitio.yml`
+  6. Comprobar: `ping -c2 10.10.10.12`; `dig @10.10.10.13 nextcloud.castrocloud.lan`; entrar en `http://10.10.10.11` (Nextcloud cun usuario do LDAP), `http://10.10.10.12` (WordPress) e `http://10.10.20.11` (Zabbix, cos catro servidores en verde).
+  7. Web desde fóra a través de OPNsense:
+     `ssh root@192.168.0.213 'bash -s' < scripts/publicar-web.sh` (agora, por defecto, a `10.99.0.2:8443`) e en OPNsense o Port Forward WAN TCP 8443 → `10.10.10.12:443` (`opnsense/LEEME.md`, apartado 7). Comprobar desde fóra (datos móbiles) que a web abre.
+  8. NAT dos nodos só para OPNsense (quita a rede vella dos servidores na wifi):
+     `ssh root@192.168.0.211 'bash -s' < scripts/configurar-nat.sh` e o mesmo en `192.168.0.213`.
+  9. Copia da configuración de OPNsense: System → Configuration → Backups → Download, a `ansible/segredos/opnsense-config.xml`.
+  10. Ao rematar: en `LEEMEYARA.md`, apartado 6, o traballo xa non está a medias (as IP por defecto dos scripts pasan a ser as boas); e no apartado 2, as IP actuais dos servidores son as das VLANs.
 
 ## 2026-12-03 · Scripts ao día (IP das VLANs, Ceph, proba de restauración)
 

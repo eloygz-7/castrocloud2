@@ -64,6 +64,10 @@ la wifi (ver el apartado 15). Y **no se lanza `terraform apply` desde
 castrocloud2 hasta aplicar Ceph**: los discos apuntan a `ceph-datos`, que aún
 no existe, y Terraform recrearía los contenedores.
 
+El orden es **primero Ceph y después las VLANs**: las dos entradas de
+`CAMBIOS-PENDENTES.md` van así, y el `terraform apply` completo se hace solo
+en la de las VLANs, con OPNsense ya configurado.
+
 ---
 
 ## 1. Los equipos y VirtualBox
