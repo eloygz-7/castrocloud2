@@ -15,22 +15,20 @@ entrada. Ver `LEEMEYARA.md`, apartado 5.
 
 Ceph aplicado o 2026-12-03: 3 mon, 3 OSD, `ceph-datos` activo, replicación de
 ZFS quitada (tamén do estado de Terraform), os 4 contedores e OPNsense con
-disco en Ceph. Os discos de Ceph de pve1 e pve3 pasaron ao NVMe.
+disco en Ceph. Os discos de Ceph de pve1 e pve3 pasaron ao NVMe. Plantilla
+vella de IaaS (9003) borrada.
 
 - Commit: o deste día (`preparar-ceph-virtualbox.sh` crea o disco de Ceph no
   disco interno, non no USB).
 - Corte: ningún, agás a proba de HA (uns segundos por contedor).
 - Falta, en orde:
-  1. Borrar a plantilla vella de IaaS (en ZFS; ningún servidor depende dela):
-     `ssh root@192.168.0.213 'qm destroy 9003 --purge'`. `crear-servidor-iaas.sh`
-     créaa de novo en Ceph a próxima vez.
-  2. Proba de HA. A migración manual a pve1 non se permite (as regras
+  1. Proba de HA. A migración manual a pve1 non se permite (as regras
      `preferir-pveN` son estritas e prefiren pve3), así que se proba co modo
      mantemento, que move os tres contedores de pve3 a pve1 sen copiar o disco:
      `ssh root@192.168.0.211 'ha-manager crm-command node-maintenance enable pve3'`,
      comprobar con `ha-manager status` que 212, 213 e 214 están en pve1, e
      volver con `ha-manager crm-command node-maintenance disable pve3`.
-  3. Recomendado: agrandar o disco de Ceph de pve2 (24 GB, ao 69 %; Ceph avisa
+  2. Recomendado: agrandar o disco de Ceph de pve2 (24 GB, ao 69 %; Ceph avisa
      ao 85 % e deixa de escribir ao 95 %). Con pve2 apagado, en Windows:
      `VBoxManage modifymedium disk "<cartafol>\pve2\pve2-ceph.vdi" --resize 40960`;
      ao arrancar, en pve2 (o OSD vai en LVM sobre /dev/sdf):
