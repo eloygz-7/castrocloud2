@@ -5,7 +5,9 @@
 #     Ethernet do equipo: a rede de Ceph (10.30.0.0/24). Un cable directo entre
 #     este equipo e o PC con Windows (ou un switch) xunta os tres nodos nela.
 #   - Un disco novo para o OSD de Ceph no porto SATA 6 (dentro, /dev/sdf),
-#     gardado no disco externo se está montado (como os demais discos).
+#     no disco interno do equipo (cartafol da MV), NON no disco externo USB:
+#     alí os OSD de pve1 e pve3 compartían disco cos demais e ían a 1 MB/s
+#     (latencia de 300 ms); no NVMe van a 1 ms.
 #
 # Para pve2 (PC con Windows) está preparar-ceph-virtualbox.ps1.
 #
@@ -17,7 +19,8 @@
 #               Sen cable pódese usar a wifi (wlp3s0): funciona, porque cada
 #               nodo usa a súa propia MAC, pero Ceph comparte a wifi co resto.
 #   CEPH_GB     tamaño do disco de Ceph (32; é dinámico: ocupa o que se usa)
-#   PUNTO       onde está montado o disco externo (/mnt/castrocloud)
+#   CARTAFOL    onde gardar os discos de Ceph (por defecto, o cartafol de
+#               cada MV en «Default machine folder» de VirtualBox)
 #
 # As MV teñen que estar APAGADAS. Execútase como usuario normal (sen sudo).
 
@@ -25,7 +28,7 @@ set -euo pipefail
 
 IFACE_CEPH="${IFACE_CEPH:-eno1}"
 CEPH_GB="${CEPH_GB:-32}"
-PUNTO="${PUNTO:-/mnt/castrocloud}"
+CARTAFOL_BASE="${CARTAFOL:-$(VBoxManage list systemproperties | awk -F': +' '/^Default machine folder/ {print $2}')}"
 PORTO=6
 
 erro() { echo "ERRO: $*" >&2; exit 1; }
@@ -41,15 +44,6 @@ for mv in pve1 pve3; do
     [[ "$estado" == poweroff || "$estado" == aborted ]] || erro "$mv está acesa ($estado): apágaa antes"
 done
 
-# Os discos van xunto aos outros: no disco externo se está montado
-if findmnt -rno TARGET "$PUNTO" >/dev/null; then
-    CARTAFOL="$PUNTO/virtualbox"
-else
-    CARTAFOL="$(VBoxManage list systemproperties | awk -F': +' '/^Default machine folder/ {print $2}')"
-    info "O disco externo non está montado: os discos de Ceph van en $CARTAFOL"
-fi
-mkdir -p "$CARTAFOL"
-
 for mv in pve1 pve3; do
     # 1. Rede de Ceph: adaptador 3 (sempre enp0s9 dentro do nodo), virtio, sen modo promiscuo
     VBoxManage modifyvm "$mv" --nic3 bridged --bridge-adapter3 "$IFACE_CEPH" \
@@ -57,7 +51,8 @@ for mv in pve1 pve3; do
     info "$mv: tarxeta de Ceph en ponte sobre $IFACE_CEPH"
 
     # 2. Disco do OSD no porto 6 (o controlador pasa de 6 a 7 portos)
-    vdi="$CARTAFOL/$mv-ceph.vdi"
+    mkdir -p "$CARTAFOL_BASE/$mv"
+    vdi="$CARTAFOL_BASE/$mv/$mv-ceph.vdi"
     if VBoxManage showvminfo "$mv" --machinereadable | grep -q "^\"SATA-$PORTO-0\"=\"$vdi\""; then
         info "$mv xa ten o disco de Ceph"
         continue
@@ -68,6 +63,6 @@ for mv in pve1 pve3; do
     info "$mv: disco de Ceph de $CEPH_GB GB no porto $PORTO"
 done
 
-info "Feito. Arrancar (co disco externo xa conectado):"
+info "Feito. Arrancar (co disco externo xa conectado: alí seguen os outros discos):"
 echo "    VBoxManage startvm pve1 --type headless"
 echo "    VBoxManage startvm pve3 --type headless"

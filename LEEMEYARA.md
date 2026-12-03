@@ -83,11 +83,17 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
 - **NAT en los nodos:** la wifi no deja pasar MAC anidadas, así que el tráfico
   sale por el nodo (`scripts/configurar-nat.sh`). Ahora cubre `10.99.0.0/30`
   (salida de OPNsense) y `192.168.0.224/27` (servidores actuales).
-- **Ceph (código nuevo, pendiente de aplicar):** un OSD por nodo (`/dev/sdf`,
+- **Ceph (aplicado el 2026-12-03):** un OSD por nodo (`/dev/sdf`,
   puerto SATA 6), 3 monitores, gestores en pve1 y pve3, pool `ceph-datos`
   (size 3, min_size 2) como almacenamiento RBD. El OSD de pve2 tiene
   `primary-affinity 0` (guarda copia, no sirve lecturas). Sustituye a la
   replicación ZFS: el pool ZFS `datos` queda libre (pruebas de restauración).
+  Los 4 contenedores y OPNsense ya tienen el disco en `ceph-datos`. Los discos
+  de Ceph de pve1 y pve3 están en el NVMe (`~/VirtualBox VMs/pveN/`), no en el
+  disco USB: allí iban a 1 MB/s. El de pve2 (24 GB) es el más pequeño y limita
+  la capacidad (al 69 % tras mover todo).
+- **Cable de Ceph:** si `cat /sys/class/net/eno1/speed` no da `1000`, Ceph va
+  a 1 MB/s: revisar el cable (ya negoció 10 Mb/s una vez).
 - **HA y copias:** HA con reglas de afinidad estrictas (pve1 y pve3) sobre
   Ceph; PBS en los 3 nodos (02:00 copia, 03:30 sincronización, RAID-Z1);
   `copia-mysql.sh` a las 01:30; informe de Zabbix a las 07:00.

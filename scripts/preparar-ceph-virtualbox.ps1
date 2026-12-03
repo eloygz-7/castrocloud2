@@ -11,12 +11,12 @@
 # -Adaptador: nome da tarxeta de cable tal e como o mostra
 #   & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list bridgedifs   (liña "Name:")
 #   Sen cable pódese usar a wifi: funciona, pero Ceph comparte a wifi co resto.
-# -CephGB: tamaño do disco (24 por defecto, porque o PC ten pouco espazo; é
-#   dinámico e só ocupa o que se usa, uns 10 GB cos servidores actuais).
+# -CephGB: tamaño do disco (40 por defecto: con 24 quedaba ao 69 % só cos servidores; é
+#   dinámico e só ocupa o que se usa, uns 17 GB cos servidores actuais).
 
 param(
     [string]$Nome = "pve2",
-    [int]$CephGB = 24,
+    [int]$CephGB = 40,
     [Parameter(Mandatory = $true)][string]$Adaptador
 )
 
