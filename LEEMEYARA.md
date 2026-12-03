@@ -70,19 +70,18 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
 - **Servidores:** contenedores **LXC Debian 13** creados con Terraform; dentro,
   cada servicio en **Docker Compose** en `/opt/castrocloud/<servizo>/`.
 
-| Servidor | IP actual (wifi) | IP futura (VLAN) | Docker |
+| Servidor | IP antigua (wifi) | IP actual (VLAN) | Docker |
 |---|---|---|---|
 | ct-nextcloud | 192.168.0.231 | 10.10.10.11 (VLAN 10) | Nginx, Nextcloud 32-fpm, cron, MySQL 8.4 |
 | ct-web | 192.168.0.232 | 10.10.10.12 (VLAN 10) | Nginx (80 y 443), WordPress php8.3-fpm, MySQL, WP-CLI |
 | ct-servizos | 192.168.0.233 | 10.10.10.13 (VLAN 10) | lldap (17170 web, 3890 LDAP), Bind9 (53) |
 | ct-zabbix | 192.168.0.234 | 10.10.20.11 (VLAN 20) | Zabbix 7.0 server y web, MySQL |
 
-- **El código ya tiene las IP futuras** (`terraform/variables.tf`), pero en el
-  clúster los servidores siguen en las IP de la wifi: **las VLANs están a medias**
-  (apartado 6).
+- **Los servidores están en las VLANs desde el 2026-12-03** (apartado 6). Las
+  IP de la wifi ya no existen.
 - **NAT en los nodos:** la wifi no deja pasar MAC anidadas, así que el tráfico
-  sale por el nodo (`scripts/configurar-nat.sh`). Ahora cubre `10.99.0.0/30`
-  (salida de OPNsense) y `192.168.0.224/27` (servidores actuales).
+  sale por el nodo (`scripts/configurar-nat.sh`). Solo cubre `10.99.0.0/30`
+  (salida de OPNsense); los servidores salen por OPNsense.
 - **Ceph (aplicado el 2026-12-03):** un OSD por nodo (`/dev/sdf`,
   puerto SATA 6), 3 monitores, gestores en pve1 y pve3, pool `ceph-datos`
   (size 3, min_size 2) como almacenamiento RBD. El OSD de pve2 tiene
@@ -229,7 +228,7 @@ el `--syntax-check` no las renderiza.
 
 ---
 
-## 6. Trabajo a medias: OPNsense y VLANs
+## 6. OPNsense y VLANs (aplicado el 2026-12-03)
 
 | Red | Direcciones | Qué va |
 |---|---|---|
@@ -239,25 +238,18 @@ el `--syntax-check` no las renderiza.
 | VLAN 30 IaaS | 10.10.30.0/24 | Servidores de clientes .100-.199, aislados |
 | Salida OPNsense | 10.99.0.0/30 | WAN .2, el nodo .1 hace NAT |
 
-**Aplicado en el clúster:** `vmbr1` y `vmbr2`, VM 200 de OPNsense instalada en
-disco (`opnsense_instalado = true`), NAT de salida, red «solo anfitrión».
+**Aplicado en el clúster:** `vmbr1` y `vmbr2`, OPNsense con VLANs 10, 20 y 30
+(`vlan01-03` sobre `vtnet1`), alias y reglas; los 4 servidores en sus VLANs
+(Terraform + Ansible); NAT de los nodos solo para `10.99.0.0/30`;
+`publicar-web.sh` a `10.99.0.2:8443`. Las IP por defecto de los scripts ya son
+las buenas.
 
-**Falta** (pasos en `opnsense/LEEME.md`): consola de OPNsense (VLANs e IP), ruta
-en el PC (`ip route add 10.10.0.0/16 via 192.168.56.2`), reglas web,
-`terraform apply` completo + Ansible, publicar la web a través de OPNsense y
-dejar el NAT de los nodos solo para `10.99.0.0/30`.
+**Falta** (en la web de OPNsense): Port Forward WAN TCP 8443 → `10.10.10.12:443`
+(sin él la web no se ve desde fuera), nombres de OPT1-3 y copia de la
+configuración. Ver `CAMBIOS-PENDENTES.md`.
 
-**Consecuencias en el código mientras tanto:**
-- `alta-cliente.sh` tiene por defecto las IP de las VLANs: en el clúster actual
-  se usa con `IP_SERVIZOS=192.168.0.233 IP_NEXTCLOUD=192.168.0.231`.
-- `crear-servidor-iaas.sh` solo acepta IP de la VLAN 30. La versión para la wifi
-  está en el commit `b3e0516` (`git show b3e0516:scripts/crear-servidor-iaas.sh`).
-- `alta-editora-web.sh` y `novo-contrasinal-web.sh` apuntan por defecto a
-  `10.10.10.12`: en el clúster actual, con `IP_WEB=192.168.0.232`.
-- `publicar-web.sh` apunta por defecto a la WAN de OPNsense (`10.99.0.2:8443`):
-  en el clúster actual (ya aplicado así), con
-  `DESTINO=192.168.0.232 PORTO_DESTINO=443`. **No relanzarlo sin esas variables**
-  hasta tener las VLANs, o la web dejará de verse desde fuera.
+El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
+192.168.56.2` (se pierde al reiniciar).
 
 ---
 

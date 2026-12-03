@@ -62,7 +62,9 @@ sudo ip route add 10.10.0.0/16 via 192.168.56.2
    Na WAN, **desmarcar «Block private networks» e «Block bogon networks»**: a
    WAN é unha rede privada (10.99.0.0/30).
 2. Interfaces: renomear OPT1, OPT2 e OPT3 a SERVIZOS, XESTION e IAAS, e
-   activalas.
+   activalas coa súa IP (10.10.10.1/24, 10.10.20.1/24, 10.10.30.1/24). Comprobar
+   na consola que aparecen coa IP; se non, opción 2 para poñela e reiniciar
+   (os dispositivos `vlan01-03` créanse ao arrancar).
 3. Firewall → Aliases: `REDES_INTERNAS` = `10.10.0.0/16`, `192.168.56.0/24`.
 4. Firewall → Rules (en orde, a primeira que coincide gaña):
 
