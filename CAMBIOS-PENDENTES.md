@@ -48,11 +48,16 @@ Aplicado o 2026-12-03 seguindo `opnsense/LEEME.md`:
   en pve1 e pve3 (NAT só para `10.99.0.0/30`).
 
 Falta (a man, na web de OPNsense):
-- Port Forward WAN TCP 8443 → `10.10.10.12:443` (`opnsense/LEEME.md`,
-  apartado 7) e comprobar a web desde datos móbiles. **Ata entón a web non se
-  ve desde fóra.**
+- **A web non se ve desde fóra.** O Port Forward WAN TCP 8443 →
+  `10.10.10.12:443` xa está creado, pero `curl -k https://10.99.0.2:8443` desde
+  pve1 non responde: mirar na consola (`pfctl -s nat | grep 8443`,
+  `pfctl -sr | grep 8443`) se existe a regra da WAN asociada. Ademais,
+  `publicar-web.sh` está en pve3 e `vmbr2` é local de cada nodo: desde pve3,
+  `10.99.0.2` non chega a OPNsense, que está en pve1. Solución proposta:
+  executar `publicar-web.sh` tamén en pve1 e apuntar o porto do router a pve1
+  (192.168.0.211), o nodo preferido de OPNsense.
 - Nomes SERVIZOS, XESTION e IAAS en OPT1-3 (Interfaces → OPTn → Descrición).
-- Copia da configuración a `ansible/segredos/opnsense-config.xml`.
+- Copia da configuración a `ansible/segredos/opnsense-config.xml` (o 2026-12-03 aínda non estaba).
 - Entrar en Nextcloud cun usuario do LDAP e mirar en Zabbix os catro en verde.
 - A ruta do equipo (`sudo ip route add 10.10.0.0/16 via 192.168.56.2`) pérdese
   ao reiniciar.
