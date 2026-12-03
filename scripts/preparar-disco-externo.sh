@@ -2,9 +2,13 @@
 # CastroCloud · Prepara o disco externo USB no equipo de Eloy (Ubuntu) e engade
 # discos virtuais novos a pve1 e pve3, gardados nese disco externo:
 #
-#   pve1 e pve3: /dev/sdb              disco ZFS (datos dos contedores, replicados entre nodos)
+#   pve1 e pve3: /dev/sdb              disco do pool ZFS «datos» (desde Ceph xa non
+#                                      garda os servidores: queda para probas)
 #                /dev/sdc, sdd e sde   tres discos para as copias do Proxmox Backup
 #                                      Server dese nodo, en RAID-Z1 (o RAID 5 de ZFS)
+#
+# O disco de Ceph (/dev/sdf, porto 6) engádeo preparar-ceph-virtualbox.sh, tamén
+# no disco externo. Este script non o toca e pódese repetir despois.
 #
 # O nodo pve2 (Windows) leva os seus dous discos no propio PC con Windows.
 #
@@ -81,7 +85,8 @@ engadir() {   # engadir MV PORTO NOME TAMAÑO_GB
 }
 
 for mv in pve1 pve3; do
-    VBoxManage storagectl "$mv" --name SATA --portcount 6
+    # 7 portos (0-6): o 6 é o de Ceph; con menos, VirtualBox non deixaría o seu disco
+    VBoxManage storagectl "$mv" --name SATA --portcount 7
     engadir "$mv" 2 zfs "$ZFS_GB"
     engadir "$mv" 3 pbs1 "$PBS_GB"
     engadir "$mv" 4 pbs2 "$PBS_GB"

@@ -11,7 +11,8 @@
 
 set -euo pipefail
 
-IP_WEB="${IP_WEB:-192.168.0.232}"
+# ct-web na VLAN 10. Mentres os servidores sigan na wifi: IP_WEB=192.168.0.232
+IP_WEB="${IP_WEB:-10.10.10.12}"
 USUARIO="${1:-}"; CORREO="${2:-}"
 
 [[ -n "$CORREO" ]] || { echo "uso: $0 USUARIO CORREO" >&2; exit 1; }

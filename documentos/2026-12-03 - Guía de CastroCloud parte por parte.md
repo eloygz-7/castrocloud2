@@ -21,7 +21,7 @@ y **qué hay que tocar para cambiarla**. Complementa a
 12. [Los scripts de operación diaria](#12-los-scripts-de-operación-diaria)
 13. [Los secretos: dónde vive cada uno](#13-los-secretos-dónde-vive-cada-uno)
 14. [Recetas: «quiero cambiar X»](#14-recetas-quiero-cambiar-x)
-15. [Cosas desactualizadas que conviene saber](#15-cosas-desactualizadas-que-conviene-saber)
+15. [Scripts con las IPs de las VLANs](#15-scripts-con-las-ips-de-las-vlans-mientras-el-clúster-sigue-en-la-wifi)
 
 ---
 
@@ -59,8 +59,10 @@ El código va **por delante** del clúster en dos cosas:
 | **VLANs con OPNsense** | Los servidores ya tienen IP de VLAN (10.10.10.x, 10.10.20.x) | Siguen en la wifi (192.168.0.231-234). Faltan los pasos de `opnsense/LEEME.md` |
 | **Ceph** | Discos en `ceph-datos`, sin replicación ZFS | Sin aplicar. Pasos en `CAMBIOS-PENDENTES.md` |
 
-Por eso algunos scripts todavía tienen por defecto IPs de la wifi (ver el
-apartado 15).
+Por eso, hoy, algunos scripts se lanzan con variables que les dan las IPs de
+la wifi (ver el apartado 15). Y **no se lanza `terraform apply` desde
+castrocloud2 hasta aplicar Ceph**: los discos apuntan a `ceph-datos`, que aún
+no existe, y Terraform recrearía los contenedores.
 
 ---
 
@@ -811,15 +813,19 @@ desde fuera del PC de Eloy.
 
 ---
 
-## 15. Cosas desactualizadas que conviene saber
+## 15. Scripts con las IPs de las VLANs (mientras el clúster sigue en la wifi)
 
-Al repasar todo el código han salido estos restos de versiones anteriores. No
-rompen nada de lo que está aplicado, pero conviene saberlos antes de tocar:
+Todo el código usa ya, por defecto, las IPs de las VLANs. Mientras los
+servidores sigan en la wifi, estos scripts se lanzan con variables:
 
-| Dónde | Qué pasa |
+| Script | En el clúster actual |
 |---|---|
-| `terraform/terraform.tfvars.example`, bloque `contedores` comentado | No lleva el campo `vlan` ni las IPs nuevas: si se descomenta tal cual, Terraform da error |
-| `scripts/probar-restauracion.sh` | El contenedor por defecto es el 201, que ya no existe (ahora son 211-214): hay que pasarle el ID (`./probar-restauracion.sh 212`) |
-| `scripts/preparar-disco-externo.sh` | Pone la controladora SATA en 6 puertos; después de `preparar-ceph-virtualbox.sh` hay 7 (el disco de Ceph está en el 6). Si se vuelve a lanzar, VirtualBox fallaría o quitaría ese disco. Su comentario aún habla de «replicados entre nodos» |
-| `alta-editora-web.sh`, `novo-contrasinal-web.sh`, `publicar-web.sh` | Por defecto apuntan a ct-web en la wifi (192.168.0.232). Correcto hoy; con las VLANs habrá que usar 10.10.10.12 (o `DESTINO=10.99.0.2` en `publicar-web.sh`) |
-| `alta-cliente.sh` | Al revés: por defecto ya usa las IPs de las VLANs; hoy hay que lanzarlo con `IP_SERVIZOS=192.168.0.233 IP_NEXTCLOUD=192.168.0.231` |
+| `alta-cliente.sh` | `IP_SERVIZOS=192.168.0.233 IP_NEXTCLOUD=192.168.0.231 ./alta-cliente.sh ...` |
+| `alta-editora-web.sh`, `novo-contrasinal-web.sh` | `IP_WEB=192.168.0.232 ./...` |
+| `publicar-web.sh` | `DESTINO=192.168.0.232 PORTO_DESTINO=443`. **No relanzarlo sin ellas**: por defecto apunta a OPNsense y la web dejaría de verse desde fuera |
+| `crear-servidor-iaas.sh` | Solo acepta IPs de la VLAN 30 (la versión para la wifi: `git show b3e0516:scripts/crear-servidor-iaas.sh`) |
+
+Corregido el 2026-12-03: el ejemplo de `terraform.tfvars` (ya no trae un
+bloque `contedores` viejo), `probar-restauracion.sh` (prueba el 212 por
+defecto) y `preparar-disco-externo.sh` (7 puertos SATA, respeta el disco de
+Ceph).

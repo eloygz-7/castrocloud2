@@ -246,8 +246,12 @@ dejar el NAT de los nodos solo para `10.99.0.0/30`.
   se usa con `IP_SERVIZOS=192.168.0.233 IP_NEXTCLOUD=192.168.0.231`.
 - `crear-servidor-iaas.sh` solo acepta IP de la VLAN 30. La versión para la wifi
   está en el commit `b3e0516` (`git show b3e0516:scripts/crear-servidor-iaas.sh`).
-- `publicar-web.sh` apunta por defecto a `192.168.0.232`; con las VLANs se lanza
-  con `DESTINO=10.99.0.2 PORTO_DESTINO=8443`.
+- `alta-editora-web.sh` y `novo-contrasinal-web.sh` apuntan por defecto a
+  `10.10.10.12`: en el clúster actual, con `IP_WEB=192.168.0.232`.
+- `publicar-web.sh` apunta por defecto a la WAN de OPNsense (`10.99.0.2:8443`):
+  en el clúster actual (ya aplicado así), con
+  `DESTINO=192.168.0.232 PORTO_DESTINO=443`. **No relanzarlo sin esas variables**
+  hasta tener las VLANs, o la web dejará de verse desde fuera.
 
 ---
 

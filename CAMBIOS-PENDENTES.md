@@ -35,5 +35,26 @@ entrada. Ver `LEEMEYARA.md`, apartado 5.
      - Contedores (paran uns minutos), para cada ID 211, 212, 213 e 214:
        `ha-manager set ct:ID --state stopped; while pct status ID | grep -q running; do sleep 2; done; pct move-volume ID rootfs ceph-datos --delete 1; ha-manager set ct:ID --state started`
      - OPNsense, en quente: `qm disk move 200 scsi0 ceph-datos --delete 1`
+     - Servidores IaaS (ID 301-399, se os hai; `qm list`), en quente:
+       `qm disk move ID scsi0 ceph-datos --delete 1` (copia o disco enteiro e
+       deixa de depender da plantilla) e o disco de cloud-init:
+       `qm set ID --delete ide2 && qm set ID --ide2 ceph-datos:cloudinit`.
+       Despois borrar a plantilla vella de cada nodo (`qm destroy 9001` en pve1,
+       `qm destroy 9003` en pve3): `crear-servidor-iaas.sh` créaa de novo en
+       Ceph a próxima vez.
   6. `terraform plan`: só cambios no sitio (descricións), **ningún destroy nin «must be replaced»**. Se algún contedor aparece para substituír, non aplicar e revisar. Despois `terraform apply`.
   7. Comprobar a HA: `ha-manager migrate ct:212 pve1` (debe moverse sen copiar o disco) e volver con `ha-manager migrate ct:212 pve3`.
+
+## 2026-12-03 · Scripts ao día (IP das VLANs, Ceph, proba de restauración)
+
+- Commit: (o deste cambio)
+- Corte: ningún.
+- Aplicar:
+  - Se `probar-restauracion.sh` está copiado nos nodos (ou en cron), volver a
+    copialo: agora proba por defecto o contedor 212 (antes 201, que xa non existe).
+  - Nada máis: os outros scripts lánzanse desde o equipo de Eloy e collen o
+    cambio ao facer `git pull`.
+- Ollo: `publicar-web.sh`, `alta-editora-web.sh` e `novo-contrasinal-web.sh`
+  usan agora por defecto as IP das VLANs. Mentres os servidores sigan na wifi,
+  lanzalos coas variables de `LEEMEYARA.md`, apartado 6. **Non relanzar
+  `publicar-web.sh` sen `DESTINO=192.168.0.232 PORTO_DESTINO=443`.**
