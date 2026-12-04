@@ -9,7 +9,8 @@
 # (masquerade). Os servidores das VLANs saen por OPNsense. Nun CPD con cable
 # non faría falta: a WAN de OPNsense iría directa ao router.
 #
-# Execútase como root en pve1 e pve3 (os nodos con servizos), unha vez:
+# Execútase como root en cada nodo con servizos (pve1 e pve3; tamén pve2 con
+# pve2_servizos = true en Terraform), unha vez:
 #   ssh root@192.168.0.211 'bash -s' < scripts/configurar-nat.sh
 #   ssh root@192.168.0.213 'bash -s' < scripts/configurar-nat.sh
 #

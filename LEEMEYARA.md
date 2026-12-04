@@ -66,7 +66,9 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
 > repositorio `castrocloud` queda congelado tal cual estaba; todo cambio va aquí.
 
 - **Proxmox VE 9.2**, 3 nodos. Los servicios solo en pve1 y pve3 (pve2 va lento).
-  Con pve1 y pve3 hay quórum.
+  Con pve1 y pve3 hay quórum. **Preparado, sin aplicar:** pve2 como nodo
+  completo en un PC nuevo (`pve2_servizos = false` hasta entonces; ver
+  `CAMBIOS-PENDENTES.md`).
 - **Servidores:** contenedores **LXC Debian 13** creados con Terraform; dentro,
   cada servicio en **Docker Compose** en `/opt/castrocloud/<servizo>/`.
 
@@ -157,6 +159,8 @@ escapar `$` en los Compose (Docker interpola `$`), comentarios en gallego.
 | `crear-servidor-iaas.sh` | En un nodo (`ssh root@nodo 'bash -s' < script`) | Plantilla 900N desde Debian 13 cloud, clon ligado en `ceph-datos`, cloud-init; **ya en VLAN 30** (vmbr1, tag 30, IP 10.10.30.100-199) |
 | `configurar-ceph.sh` | Cada nodo (pve1, pve3, pve2, en ese orden) | `pveceph`: instala, init, mon, mgr, OSD en `/dev/sdf`; el último nodo crea el pool `ceph-datos`; idempotente |
 | `preparar-ceph-virtualbox.sh` / `.ps1` | Equipo Linux (pve1, pve3) / Windows (pve2) | Adaptador 3 en puente sobre el cable (virtio, `enp0s9`) y disco de Ceph en el puerto SATA 6 |
+| `preparar-pve2-completo.ps1` | Windows (pve2, MV apagada) | 8 GB, 4 núcleos, virtualización anidada y adaptador 2 (troncal, `enp0s8`) en puente sobre el cable, promiscuo |
+| `troncal-polo-cable.sh` | Equipo Linux | Pasa el adaptador 2 de pve1 y pve3 de `vboxnet0` al cable (en caliente), IP 192.168.56.1 del equipo en el cable con NetworkManager y `vboxnet0` a 192.168.57.1 sin DHCP; `--volver` |
 | `copia-mysql.sh` | Cada servidor (cron) | Captura la salida antes de `grep -q` (por `pipefail`) |
 | `informe-zabbix.py` | ct-zabbix | Solo biblioteca estándar; claves `system.cpu.util`, `vm.memory.util`, `vfs.fs.dependent.size[/,pused]` |
 | `publicar-web.sh` | pve3 | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |

@@ -1,6 +1,6 @@
 output "contedores" {
   description = "Servidores creados: nome => nodo preferido e IP"
-  value       = { for nome, ct in var.contedores : nome => "${ct.nodo} ${ct.ip}" }
+  value       = { for nome, ct in local.contedores : nome => "${ct.nodo} ${ct.ip}" }
 }
 
 output "contrasinal_root" {
@@ -15,7 +15,7 @@ output "inventario_ansible" {
   description = "Inventario de Ansible cos servidores e as súas IP"
   value = join("\n", concat(
     ["# Xerado por Terraform (terraform output -raw inventario_ansible): non editar a man", "[servidores]"],
-    [for nome, ct in var.contedores : "${nome} ansible_host=${ct.ip}"],
+    [for nome, ct in local.contedores : "${nome} ansible_host=${ct.ip}"],
     ["", "[servidores:vars]", "ansible_user=root", ""]
   ))
 }

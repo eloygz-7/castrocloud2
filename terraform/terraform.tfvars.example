@@ -25,3 +25,7 @@ proxmox_api_token = "terraform@pve!provider=00000000-0000-0000-0000-000000000000
 
 # Despois de instalar OPNsense no disco (opnsense/LEEME.md), quitar o DVD:
 # opnsense_instalado = true
+
+# pve2 como nodo completo (PC novo con 16 GB e a troncal polo cable; ver
+# CAMBIOS-PENDENTES.md). Non activar antes: pve2 non tería as VLANs.
+# pve2_servizos = true

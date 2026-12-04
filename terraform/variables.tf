@@ -12,11 +12,28 @@ variable "proxmox_api_token" {
 
 variable "nodos_servizos" {
   description = <<-EOT
-    Nodos que executan os servizos. pve2 (o PC con Windows) queda fóra por falta
-    de recursos: só achega o quórum do clúster e a copia secundaria do PBS.
+    Nodos que executan sempre os servizos. pve2 (o PC con Windows) queda fóra por falta
+    de recursos (só quórum, copia de Ceph e PBS secundario) ata pve2_servizos = true.
   EOT
   type        = list(string)
   default     = ["pve1", "pve3"]
+}
+
+variable "pve2_servizos" {
+  description = <<-EOT
+    pve2 como nodo completo, igual que pve1 e pve3. Deixar en false ata ter
+    pve2 no PC novo (16 GB, virtualización aniñada) e a troncal polo cable
+    (CAMBIOS-PENDENTES.md). Con true, pve2 entra en local.servizos (vmbr1,
+    vmbr2, plantilla e HA) e os contedores de reparto_pve2 pasan a el.
+  EOT
+  type        = bool
+  default     = false
+}
+
+variable "reparto_pve2" {
+  description = "Con pve2_servizos = true: contedor => o seu novo nodo preferido"
+  type        = map(string)
+  default     = { ct-zabbix = "pve2" }
 }
 
 variable "contedores" {

@@ -20,6 +20,10 @@
 # Opcións: REDE (10.30.0.0/24), DISCO (/dev/sdf), POOL (ceph-datos),
 #   XESTORES (pve1,pve3), LENTOS (pve2: o seu OSD non serve lecturas),
 #   MEMORIA_OSD (memoria do OSD en bytes; 1 GiB porque os nodos teñen pouca RAM).
+#
+# Con pve2 como nodo completo (PC novo, terraform pve2_servizos = true), en pve2:
+#   ssh root@192.168.0.212 'LENTOS= XESTORES=pve1,pve2,pve3 bash -s' < scripts/configurar-ceph.sh
+# crea o seu xestor e o seu OSD volve servir lecturas.
 
 set -euo pipefail
 
@@ -27,7 +31,7 @@ REDE="${REDE:-10.30.0.0/24}"
 DISCO="${DISCO:-/dev/sdf}"
 POOL="${POOL:-ceph-datos}"
 XESTORES="${XESTORES:-pve1,pve3}"
-LENTOS="${LENTOS:-pve2}"
+LENTOS="${LENTOS-pve2}"   # «LENTOS=» (baleiro) quere dicir ningún
 MEMORIA_OSD="${MEMORIA_OSD:-1073741824}"
 NODO="$(hostname -s)"
 
@@ -99,6 +103,11 @@ if na_lista "$NODO" "$LENTOS"; then
         ceph osd primary-affinity "osd.$id" 0
     done
     info "OSD de $NODO só para copias (primary-affinity 0)"
+else
+    # Se antes era lento (pve2 no PC vello), volve servir lecturas
+    for id in $(osd_do_nodo); do
+        ceph osd primary-affinity "osd.$id" 1
+    done
 fi
 
 # 8. Pool e almacenamento do clúster, cando xa hai tres OSD activos

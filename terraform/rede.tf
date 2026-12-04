@@ -1,8 +1,9 @@
 # CastroCloud · Rede dos nodos de servizos: troncal con VLANs e saída de OPNsense.
 #
 #   vmbr0  wifi da casa (192.168.0.0/24): acceso aos nodos (xa existía)
-#   vmbr1  troncal con VLANs entre pve1, pve3 e o equipo de administración
-#          (rede «só anfitrión» de VirtualBox, vboxnet0). Sen etiqueta vai a
+#   vmbr1  troncal con VLANs entre os nodos de servizos e o equipo de administración
+#          (rede «só anfitrión» vboxnet0, ou o cable entre os dos equipos con
+#          scripts/troncal-polo-cable.sh, para que chegue a pve2). Sen etiqueta vai a
 #          rede de administración 192.168.56.0/24; con etiqueta, as VLANs de
 #          var.vlans. OPNsense enruta entre elas e aplica o cortalumes.
 #   vmbr2  rede interna do nodo pola que OPNsense sae a Internet: o nodo fai

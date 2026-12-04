@@ -1,6 +1,6 @@
 # Servidores dos servizos: contedores LXC con Debian 13 nos que Ansible
 # instalará Docker e despregará Nextcloud, WordPress, lldap, Bind9 e Zabbix.
-# Van só en pve1 e pve3 (var.nodos_servizos): pve2 non ten recursos.
+# Van en local.servizos: pve1 e pve3 (e pve2 con var.pve2_servizos = true).
 
 # 1. Descargar a plantilla de Debian en cada nodo de servizos.
 #    Descárgase unha vez por nodo, porque o almacenamento "local" é propio de cada nodo.
@@ -25,7 +25,7 @@ resource "random_password" "root" {
 
 # 3. Os contedores
 resource "proxmox_virtual_environment_container" "servizo" {
-  for_each = var.contedores
+  for_each = local.contedores
 
   node_name   = each.value.nodo
   vm_id       = each.value.vm_id
@@ -91,7 +91,10 @@ resource "proxmox_virtual_environment_container" "servizo" {
 
   # Coa alta dispoñibilidade, Proxmox pode mover o contedor a outro nodo se cae
   # o seu: Terraform non debe intentar devolvelo nin recrealo por iso.
+  # A plantilla só conta ao crealo: se o servidor cambia de nodo preferido (ou
+  # sae unha plantilla nova), o seu ID cambia e Terraform recrearía o
+  # contedor, borrando o disco.
   lifecycle {
-    ignore_changes = [node_name]
+    ignore_changes = [node_name, operating_system]
   }
 }
