@@ -23,7 +23,6 @@
 # Opcións: PORTO (8443), DESTINO, PORTO_DESTINO e REDE_LOCAL.
 # Por defecto, coas VLANs: DESTINO é a WAN de OPNsense (10.99.0.2:8443), que
 # fai a súa propia redirección a ct-web, 10.10.10.12:443 (opnsense/LEEME.md).
-# Mentres os servidores sigan na wifi: DESTINO=192.168.0.232 PORTO_DESTINO=443
 
 set -euo pipefail
 

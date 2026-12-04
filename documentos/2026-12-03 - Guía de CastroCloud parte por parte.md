@@ -21,7 +21,7 @@ y **qué hay que tocar para cambiarla**. Complementa a
 12. [Los scripts de operación diaria](#12-los-scripts-de-operación-diaria)
 13. [Los secretos: dónde vive cada uno](#13-los-secretos-dónde-vive-cada-uno)
 14. [Recetas: «quiero cambiar X»](#14-recetas-quiero-cambiar-x)
-15. [Scripts con las IPs de las VLANs](#15-scripts-con-las-ips-de-las-vlans-mientras-el-clúster-sigue-en-la-wifi)
+15. [Lo que falta y correcciones](#15-lo-que-falta-y-correcciones)
 
 ---
 
@@ -52,21 +52,16 @@ capa 2 → scripts de VirtualBox.
 
 ### Estado actual (importante)
 
-El código va **por delante** del clúster en dos cosas:
+Desde el 2026-12-03 el clúster está **al día con el código**:
 
-| Cambio | En el código | En el clúster real |
-|---|---|---|
-| **VLANs con OPNsense** | Los servidores ya tienen IP de VLAN (10.10.10.x, 10.10.20.x) | Siguen en la wifi (192.168.0.231-234). Faltan los pasos de `opnsense/LEEME.md` |
-| **Ceph** | Discos en `ceph-datos`, sin replicación ZFS | Sin aplicar. Pasos en `CAMBIOS-PENDENTES.md` |
+| Cambio | En el clúster real |
+|---|---|
+| **Ceph** | Aplicado: 3 mon, 3 OSD, los 4 contenedores y OPNsense con disco en `ceph-datos`, sin replicación ZFS. Los discos de Ceph de pve1 y pve3 están en el NVMe; el de pve2 tiene 40 GB |
+| **VLANs con OPNsense** | Aplicado: los servidores están en 10.10.10.x y 10.10.20.x; las IPs de la wifi (192.168.0.231-234) ya no existen |
 
-Por eso, hoy, algunos scripts se lanzan con variables que les dan las IPs de
-la wifi (ver el apartado 15). Y **no se lanza `terraform apply` desde
-castrocloud2 hasta aplicar Ceph**: los discos apuntan a `ceph-datos`, que aún
-no existe, y Terraform recrearía los contenedores.
-
-El orden es **primero Ceph y después las VLANs**: las dos entradas de
-`CAMBIOS-PENDENTES.md` van así, y el `terraform apply` completo se hace solo
-en la de las VLANs, con OPNsense ya configurado.
+Queda pendiente **la web desde fuera a través de OPNsense** y algún detalle
+de OPNsense (apartado 15 y `CAMBIOS-PENDENTES.md`). Las incidencias de ese
+día están en `documentos/Incidencias.md`.
 
 ---
 
@@ -254,7 +249,7 @@ la misma IP en los dos nodos).
 
 ```
 vtnet0 (WAN) ── vmbr2 ── 10.99.0.2/30, pasarela 10.99.0.1 (el nodo)
-vtnet1 (LAN) ── vmbr1 ── sin etiqueta 192.168.56.2 · vlan010 10.10.10.1 · vlan020 10.10.20.1 · vlan030 10.10.30.1
+vtnet1 (LAN) ── vmbr1 ── sin etiqueta 192.168.56.2 · vlan01 10.10.10.1 · vlan02 10.10.20.1 · vlan03 10.10.30.1
 ```
 
 ### Quién hace qué
@@ -442,9 +437,9 @@ Los cuatro servidores de los servicios. Todos salen del mismo recurso
 | Nombre | ID | Nodo preferido | VLAN | IP | RAM | Disco | CPU | Lleva |
 |---|---|---|---|---|---|---|---|---|
 | ct-nextcloud | 211 | pve1 | servizos | 10.10.10.11 | 1536 MB | 10 GB | 2 | Nextcloud + MySQL + Nginx |
-| ct-web | 212 | pve3 | servizos | 10.10.10.12 | 512 MB | 4 GB | 1 | WordPress + MySQL + Nginx |
-| ct-servizos | 213 | pve3 | servizos | 10.10.10.13 | 512 MB | 2 GB | 1 | lldap + Bind9 |
-| ct-zabbix | 214 | pve3 | xestion | 10.10.20.11 | 1024 MB | 4 GB | 1 | Zabbix + MySQL |
+| ct-web | 212 | pve3 | servizos | 10.10.10.12 | 512 MB | 8 GB | 1 | WordPress + MySQL + Nginx |
+| ct-servizos | 213 | pve3 | servizos | 10.10.10.13 | 512 MB | 3 GB | 1 | lldap + Bind9 |
+| ct-zabbix | 214 | pve3 | xestion | 10.10.20.11 | 1024 MB | 6 GB | 1 | Zabbix + MySQL |
 
 ### Qué le pone Terraform a cada uno
 
@@ -517,7 +512,7 @@ mismo PC de Eloy: si se apaga ese PC, solo queda pve2, y está solo).
 | Que un servidor no tenga HA | Quitarlo del `for_each` de `proxmox_haresource.contedores` (filtrar) |
 | Que pueda ir a pve2 | `nodos_servizos` o `strict = false` (pve2 no tiene recursos) |
 | Más reintentos | `max_restart` / `max_relocate` |
-| Probarlo | `ha-manager migrate ct:212 pve1` y vuelta; `ha-manager status` |
+| Probarlo | Modo mantenimiento: `ha-manager crm-command node-maintenance enable pve3` (los contenedores pasan a pve1 en ~45 s) y `... disable pve3` para volver. `ha-manager migrate` a pve1 se rechaza: las reglas son estrictas |
 
 ---
 
@@ -770,7 +765,6 @@ Los planes y tamaños están **dentro** de los scripts:
 |---|---|
 | Cambiar un plan (personas o GB) | `case "$PLAN"` en `alta-cliente.sh` |
 | Cambiar los tamaños S/M/L | `case "${TAMANO^^}"` en `crear-servidor-iaas.sh` |
-| Usar los scripts con las IPs de la wifi | Variables al lanzarlos: `IP_SERVIZOS=... IP_NEXTCLOUD=... ./alta-cliente.sh ...` |
 
 ---
 
@@ -817,17 +811,20 @@ desde fuera del PC de Eloy.
 
 ---
 
-## 15. Scripts con las IPs de las VLANs (mientras el clúster sigue en la wifi)
+## 15. Lo que falta y correcciones
 
-Todo el código usa ya, por defecto, las IPs de las VLANs. Mientras los
-servidores sigan en la wifi, estos scripts se lanzan con variables:
+Con los servidores ya en las VLANs, las IPs por defecto de los scripts
+(`alta-cliente.sh`, `alta-editora-web.sh`, `novo-contrasinal-web.sh`,
+`publicar-web.sh`, `crear-servidor-iaas.sh`) son las buenas: se lanzan sin
+variables.
 
-| Script | En el clúster actual |
-|---|---|
-| `alta-cliente.sh` | `IP_SERVIZOS=192.168.0.233 IP_NEXTCLOUD=192.168.0.231 ./alta-cliente.sh ...` |
-| `alta-editora-web.sh`, `novo-contrasinal-web.sh` | `IP_WEB=192.168.0.232 ./...` |
-| `publicar-web.sh` | `DESTINO=192.168.0.232 PORTO_DESTINO=443`. **No relanzarlo sin ellas**: por defecto apunta a OPNsense y la web dejaría de verse desde fuera |
-| `crear-servidor-iaas.sh` | Solo acepta IPs de la VLAN 30 (la versión para la wifi: `git show b3e0516:scripts/crear-servidor-iaas.sh`) |
+**Falta** (detalle en `CAMBIOS-PENDENTES.md`):
+- **La web no se ve desde fuera.** `publicar-web.sh` está en pve3 y manda el
+  puerto a `10.99.0.2:8443`, pero `vmbr2` es local de cada nodo: desde pve3
+  no se llega a OPNsense, que está en pve1. Y desde pve1 tampoco responde,
+  así que en OPNsense falta algo: la regla de la WAN asociada al Port Forward,
+  o «Block private networks» sigue marcado en la WAN (`10.99.0.1` es privada).
+- Nombres de OPT1-3 y copia de la configuración de OPNsense.
 
 Corregido el 2026-12-03: el ejemplo de `terraform.tfvars` (ya no trae un
 bloque `contedores` viejo), `probar-restauracion.sh` (prueba el 212 por
