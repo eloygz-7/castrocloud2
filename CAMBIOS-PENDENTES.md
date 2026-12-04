@@ -84,13 +84,13 @@ notan o cambio. Non reinstalar pve2.
      `--delete` ata comprobar todo) e cambiar nos documentos «PC con Windows»
      polo novo se fai falta (RAM e CPU de pve2 en `LEEMEYARA.md`).
 - Opcional despois: o PC novo ten RAM e CPU de abondo para que pve2 deixe de
-  ser só de quórum (8 GB e 4 núcleos, virtualización aniñada). Iso pide
+  ser só de quórum (6 GB e 4 núcleos, virtualización aniñada). Iso pide
   desactivar Hyper-V/VBS en Windows e cambiar as regras de HA en Terraform
   (`nodos_servizos`): é un cambio aparte.
 
 ## 2026-12-04 · pve2 como nodo completo (despois de mover pve2 ao PC novo)
 
-pve2 deixa de ser só de quórum: 8 GB, 4 núcleos, as VLANs polo cable e
+pve2 deixa de ser só de quórum: 6 GB, 4 núcleos, as VLANs polo cable e
 ct-zabbix como servidor seu; a HA pode mover calquera servidor a calquera dos
 tres nodos. O código xa está, pero **apagado** (`pve2_servizos = false`): un
 `terraform apply` normal non cambia nada ata activalo no paso 6.

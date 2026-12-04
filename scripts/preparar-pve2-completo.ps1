@@ -1,6 +1,6 @@
 # CastroCloud · Fai de pve2 un nodo completo no PC novo con Windows (16 GB):
 #
-#   - 8 GB de RAM e 4 núcleos (antes 4 GB e 2: só quórum);
+#   - 6 GB de RAM e 4 núcleos (antes 4 GB e 2: só quórum);
 #   - virtualización aniñada, para que poida levar OPNsense se a HA o move;
 #   - segunda tarxeta de rede (dentro do nodo, enp0s8, a troncal vmbr1) en
 #     ponte sobre o cable Ethernet, o mesmo da rede de Ceph: por el chegan as
@@ -21,7 +21,7 @@
 
 param(
     [string]$Nome = "pve2",
-    [int]$RamMB = 8192,
+    [int]$RamMB = 6144,
     [int]$Cpus = 4,
     [Parameter(Mandatory = $true)][string]$Adaptador
 )
