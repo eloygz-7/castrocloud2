@@ -47,3 +47,43 @@ Falta (a man, na web de OPNsense):
 - A ruta do equipo (`sudo ip route add 10.10.0.0/16 via 192.168.56.2`) pérdese
   ao reiniciar.
 
+
+## 2026-12-04 · pve2 a outro PC con Windows (Ryzen 5 7535HS, 16 GB)
+
+Móvese a MV tal cal (mesmos discos e MAC, polo tanto mesmas IP
+`192.168.0.212` e `10.30.0.12`): o clúster, Ceph e o PBS secundario non
+notan o cambio. Non reinstalar pve2.
+
+- Commit: ningún (só operación).
+- Antes de empezar: no PC novo, VirtualBox (a mesma versión que no vello) e
+  unha tarxeta Ethernet para o cable de Ceph (se o portátil non ten porto
+  RJ45, un adaptador USB de 1 Gb/s); espazo libre para o cartafol de pve2
+  (`VBoxManage showvminfo pve2` mostra os discos; o de Ceph, dinámico, ocupa
+  uns 17 GB).
+- Corte: ningún nos servizos (pve1 e pve3 manteñen o quórum); pve2 fóra
+  mentres se copia.
+- Aplicar, en orde:
+  1. En pve1: `ceph osd set noout`.
+  2. PC vello: apagar pve2 (`VBoxManage controlvm pve2 acpipowerbutton`) e
+     copiar ENTEIRO o cartafol `VirtualBox VMs\pve2` (`.vbox` e todos os
+     `.vdi`; se algún disco está fóra do cartafol, tamén) ao PC novo. Copiar
+     o cartafol, non exportar OVA (pode cambiar as MAC).
+  3. PC novo (PowerShell; `VBoxManage` en `C:\Program Files\Oracle\VirtualBox\`):
+     - `VBoxManage registervm "C:\...\VirtualBox VMs\pve2\pve2.vbox"`
+     - `VBoxManage list bridgedifs` para ver os nomes das tarxetas e:
+       `VBoxManage modifyvm pve2 --bridgeadapter1 "<wifi>" --bridgeadapter3 "<Ethernet>"`
+     - Comprobar que as MAC non cambiaron: `VBoxManage showvminfo pve2 --machinereadable | findstr macaddress`.
+  4. Cable de Ceph entre o PC novo e o equipo de Eloy. Arrancar:
+     `VBoxManage startvm pve2 --type headless`.
+  5. Comprobar desde pve1: `pvecm status` (3 nodos, quórum), `ping -c2 10.30.0.12`,
+     `ceph -s` (3 OSD «up, in», HEALTH_OK tras uns minutos) e no equipo de
+     Eloy `cat /sys/class/net/eno1/speed` = `1000`.
+  6. En pve1: `ceph osd unset noout`.
+  7. Ao día seguinte: na web do PBS de pve2, a sincronización das 03:30 feita.
+  8. Ao rematar: borrar a MV do PC vello (`VBoxManage unregistervm pve2`, sen
+     `--delete` ata comprobar todo) e cambiar nos documentos «PC con Windows»
+     polo novo se fai falta (RAM e CPU de pve2 en `LEEMEYARA.md`).
+- Opcional despois: o PC novo ten RAM e CPU de abondo para que pve2 deixe de
+  ser só de quórum (8 GB e 4 núcleos, virtualización aniñada). Iso pide
+  desactivar Hyper-V/VBS en Windows e cambiar as regras de HA en Terraform
+  (`nodos_servizos`): é un cambio aparte.
