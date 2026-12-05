@@ -50,6 +50,11 @@ Falta (a man, na web de OPNsense):
 
 ## 2026-12-04 · pve2 a outro PC con Windows (Ryzen 5 7535HS, 16 GB)
 
+**Feito o 2026-12-05 (pasos 1-6):** pve2 no PC novo, 3 nodos no clúster, 3 OSD
+«up», `noout` quitado. Non tiña rede ata desactivar na Ethernet e na wifi
+de Windows os filtros de Fortinet e reiniciar a MV (`documentos/Incidencias.md`).
+**Falta:** paso 7 (sincronización do PBS ao día seguinte) e paso 8.
+
 Móvese a MV tal cal (mesmos discos e MAC, polo tanto mesmas IP
 `192.168.0.212` e `10.30.0.12`): o clúster, Ceph e o PBS secundario non
 notan o cambio. Non reinstalar pve2.
