@@ -277,11 +277,11 @@ El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
   bloque «Pendente»** (un párrafo en negrita «Pendente» seguido de viñetas con lo
   que falta). La forma fiable es editar `word/document.xml` con Python
   (zipfile) y comprobar que el XML sigue siendo válido.
-- **Estado:** hechos los apartados 2, 3, 4 (4.1-4.5, con 4 diagramas PNG) y 5.2-5.4.
-  Faltan 1, 5.1 (Gantt), 6 (empresa), 7 (presupuesto y viabilidad), 8
-  (marketing), 9 (conclusiones), portada, bibliografía final y formato
-  (Arial 11-12, márgenes 2,5 cm, interlineado 1-1,5, portada con título,
-  autores y fecha). La parte técnica (4 y 5) debe ser la mitad del documento.
+- **Estado (2026-12-06):** todos los apartados redactados, con índice
+  automático, A4, márgenes de 2,5 cm, Arial y gallego. Quedan como «Pendente»:
+  centro y fecha de entrega (portada) y la relación con la FCT (apartado 1).
+  Antes de entregar, borrar la «Guía de traballo». Las cifras estimadas del
+  plan de empresa (apartado 7) están pendientes de aprobar por Eloy y Yara.
 - Cifras ya aprobadas: 4.591 empresas objetivo en Galicia (INE DIRCE 2025),
   1 % del mercado ≈ 46 clientes, 50-200 GB por persona, tamaños S/M/L.
 
