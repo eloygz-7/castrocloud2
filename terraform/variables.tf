@@ -171,9 +171,25 @@ variable "plantilla_lxc" {
 # --- Rede: OPNsense e VLANs (rede.tf e opnsense.tf) ---
 
 variable "interface_troncal" {
-  description = "Tarxeta de cada nodo conectada á troncal (a segunda tarxeta da MV, a rede «só anfitrión» de VirtualBox)"
+  description = "Tarxeta de cada nodo conectada á troncal (a segunda tarxeta da MV, en ponte sobre o cable)"
   type        = string
   default     = "enp0s8"
+}
+
+variable "tunel_troncal" {
+  description = <<-EOT
+    Túnel VXLAN que leva a troncal a pve2 pola rede de Ceph (scripts/troncal-vxlan.sh):
+    o controlador Realtek do PC con Windows quita as etiquetas de VLAN do cable.
+    interface: o nome do túnel; nodo: o outro extremo, onde é un porto máis de vmbr1.
+  EOT
+  type = object({
+    interface = string
+    nodo      = string
+  })
+  default = {
+    interface = "vxtroncal"
+    nodo      = "pve1"
+  }
 }
 
 variable "vlans" {

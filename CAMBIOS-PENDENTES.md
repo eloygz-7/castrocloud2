@@ -93,69 +93,21 @@ notan o cambio. Non reinstalar pve2.
   desactivar Hyper-V/VBS en Windows e cambiar as regras de HA en Terraform
   (`nodos_servizos`): é un cambio aparte.
 
-## 2026-12-04 · pve2 como nodo completo (despois de mover pve2 ao PC novo)
+## 2026-12-04 · pve2 como nodo completo (aplicado o 2026-12-06; borrar esta entrada ao lela)
 
-**2026-12-06:** pasos 1 e 2 feitos (pve2 con 8 GB, 4 núcleos e `svm` = 4 tras
-quitar VBS en Windows, ver `documentos/Incidencias.md`). **Paso 3 fallou:**
-`troncal-polo-cable.sh` cambia o adaptador 2 de pve1 e pve3 en quente e
-VirtualBox non o aplica ben (pve3 non recibía nada pola troncal, e nin sequera
-volvendo con `--volver`). Arranxouse apagando e acendendo pve3 e pve1 desde
-VirtualBox. **Próximo intento:** co script cambiar o adaptador cos nodos
-APAGADOS (`modifyvm`), e despois arrancalos.
-
-pve2 deixa de ser só de quórum: 8 GB, 4 núcleos, as VLANs polo cable e
-ct-zabbix como servidor seu; a HA pode mover calquera servidor a calquera dos
-tres nodos. O código xa está, pero **apagado** (`pve2_servizos = false`): un
-`terraform apply` normal non cambia nada ata activalo no paso 6.
-
-- Commit: o deste día (`pve2_servizos` e `reparto_pve2` en Terraform,
-  `scripts/preparar-pve2-completo.ps1`, `scripts/troncal-polo-cable.sh`,
-  `configurar-ceph.sh` con `LENTOS=` baleiro).
-- Antes de empezar: **a entrada anterior feita** (pve2 xa no PC novo e
-  estable un día, coa sincronización do PBS ben).
-- Corte: uns segundos de rede nos servidores ao pasar a troncal ao cable
-  (paso 3) e 1-2 min de Zabbix cando a HA o move a pve2 (paso 7).
-- Aplicar, en orde:
-  1. PC novo, Windows (como administrador), para a virtualización aniñada:
-     `bcdedit /set hypervisorlaunchtype off`; en Seguridade de Windows →
-     Seguridade do dispositivo → Illamento do núcleo, «Integridade da
-     memoria» desactivada; reiniciar o PC.
-  2. pve2 (en pve1 antes: `ceph osd set noout`): apagala e, desde `scripts`,
-     `powershell -ExecutionPolicy Bypass -File .\preparar-pve2-completo.ps1 -Adaptador "<a tarxeta do cable>"`.
-     Arrancala, `ceph osd unset noout` e comprobar dentro de pve2
-     `grep -c svm /proc/cpuinfo` (máis de 0).
-  3. Equipo de Eloy: `./scripts/troncal-polo-cable.sh`. Ao rematar fai ping a
-     `192.168.56.2`, `10.10.10.12` e `10.10.20.11`: os tres «ben». Se algo
-     falla, `./scripts/troncal-polo-cable.sh --volver` e revisar.
-  4. **Proba de que as VLANs chegan a pve2** (en pve2; pode que o controlador
-     de rede de Windows quite as etiquetas):
-     ```
-     ip link set enp0s8 up
-     ip addr add 192.168.56.12/24 dev enp0s8 && ping -c2 192.168.56.2
-     ip link add link enp0s8 name proba10 type vlan id 10
-     ip addr add 10.10.10.250/24 dev proba10 && ip link set proba10 up && ping -c2 10.10.10.1
-     ip link del proba10; ip addr del 192.168.56.12/24 dev enp0s8
-     ```
-     Se o primeiro ping vai e o segundo non, Windows quita as etiquetas: nas
-     propiedades avanzadas da tarxeta, «Priority & VLAN» desactivado
-     (Realtek) ou a clave `MonitorModeEnabled = 1` no rexistro (Intel), e
-     repetir. Se non hai maneira, **parar aquí**: pve2 segue de quórum e a
-     troncal polo cable non molesta.
-  5. Ceph en pve2 (xestor e lecturas no seu OSD):
-     `ssh root@192.168.0.212 'LENTOS= XESTORES=pve1,pve2,pve3 bash -s' < scripts/configurar-ceph.sh`.
-     Comprobar `ceph osd tree` e `ceph osd dump | grep primary_affinity` (o OSD de pve2 xa non aparece con 0).
-  6. En `terraform.tfvars`: `pve2_servizos = true`. Despois `terraform plan`:
-     só engade `vmbr1` e `vmbr2` en pve2, a plantilla en pve2 e a regra
-     `preferir-pve2`; cambia no sitio as regras de pve1 e pve3 (pve2 como
-     reserva, ct-zabbix sae da de pve3) e a rede de ct-zabbix. **Ningún
-     destroy nin «must be replaced».**
-  7. Aplicar en dúas veces (un servidor non pode estar en dúas regras á vez):
-     `terraform apply -target='proxmox_harule.preferencia["pve1"]' -target='proxmox_harule.preferencia["pve3"]'`
-     (crea tamén a rede de pve2) e despois `terraform apply`. A HA move
-     ct-zabbix a pve2: `ha-manager status` ata velo «started» en pve2.
-  8. NAT de pve2 para OPNsense: `ssh root@192.168.0.212 'bash -s' < scripts/configurar-nat.sh`.
-  9. Comprobar: `http://10.10.20.11` (Zabbix cos catro en verde), `ceph -s`
-     (HEALTH_OK, 3 mgr) e a HA: `ha-manager crm-command node-maintenance enable pve2`
-     (ct-zabbix vai a pve1 ou pve3) e `... disable pve2` (volve).
-  10. Ao rematar: `LEEMEYARA.md` (apartado 2: pve2 con servizos e o debuxo),
-      a guía (apartados 0, 1, 7 e 8) e o Word.
+- pve2: 8 GB, 4 núcleos, virtualización aniñada (`svm` = 4, tras quitar VBS
+  en Windows), xestor de Ceph e lecturas no seu OSD, `pve2_servizos = true`,
+  ct-zabbix nel, NAT para OPNsense.
+- Troncal polo cable (`troncal-polo-cable.sh`), cos nodos APAGADOS: en quente
+  VirtualBox non o aplica ben.
+- **Cambio sobre o plan:** o controlador Realtek do PC novo quita as etiquetas
+  de VLAN ao recibir, así que as VLANs chegan a pve2 por un túnel VXLAN desde
+  pve1 pola rede de Ceph (`scripts/troncal-vxlan.sh`, `var.tunel_troncal`).
+  Se cae pve1, pve2 queda sen troncal ata que volva.
+- A plantilla de Debian de pve2 copiouse desde pve1 polo cable (a wifi de pve2
+  ía a 30 KB/s) e importouse no estado de Terraform.
+- Comprobado: os catro servizos e o DNS responden; Ceph HEALTH_OK con 3 mgr;
+  proba de HA (`node-maintenance` en pve2): ct-zabbix sae en 46 s e volve en
+  57 s.
+- Falta: `LEEMEYARA.md` (apartado 2: pve2 con servizos, túnel e debuxo), a
+  guía (apartados 0, 1, 7 e 8) e o Word.
