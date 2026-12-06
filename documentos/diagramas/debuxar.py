@@ -157,9 +157,71 @@ def servizos():
     c.gardar("diagrama-servizos.png")
 
 
+def logotipo():
+    """Logotipo: a muralla circular dun castro, cunha nube dentro, e o nome"""
+    im = Image.new("RGB", (1600, 560), "white")
+    d = ImageDraw.Draw(im)
+    cx, cy, r = 280, 280, 230
+    # Dúas murallas concéntricas (como as dos castros), abertas pola porta
+    for rr, g in ((r, 34), (r - 62, 22)):
+        d.arc((cx - rr, cy - rr, cx + rr, cy + rr), start=-60, end=240, fill=AZUL, width=g)
+    # Nube no centro
+    for (x, y, rr) in ((-70, 20, 58), (0, -25, 78), (75, 15, 60)):
+        d.ellipse((cx + x - rr, cy + y - rr, cx + x + rr, cy + y + rr), fill=LARANXA)
+    d.rounded_rectangle((cx - 128, cy + 10, cx + 135, cy + 78), radius=34, fill=LARANXA)
+    d.text((580, 170), "Castro", font=fonte(150, True), fill=AZUL)
+    d.text((580, 330), "Cloud", font=fonte(110, True), fill=LARANXA)
+    d.text((1060, 370), "a túa nube, na casa", font=fonte(34), fill=GRIS)
+    im.save(SAIDA / "logotipo-castrocloud.png", dpi=(200, 200))
+
+
+# Fases do proxecto: (nome, inicio, fin, feito?). As datas previstas son
+# estimacións: a data de entrega aínda está por confirmar coa titora
+FASES = [
+    ("Anteproxecto e estudo de mercado", "2026-10-01", "2026-10-31", True),
+    ("Código: VirtualBox, Terraform e Ansible", "2026-11-10", "2026-11-26", True),
+    ("Mostra funcional: servizos, HA e copias", "2026-11-10", "2026-11-26", True),
+    ("Documentación técnica (apartados 4 e 5)", "2026-11-22", "2026-12-06", True),
+    ("Ceph, VLANs e OPNsense", "2026-12-02", "2026-12-06", True),
+    ("pve2 nodo completo e web desde fóra", "2026-12-04", "2026-12-06", True),
+    ("Plan de empresa e orzamento (6 a 8)", "2026-12-07", "2026-12-20", False),
+    ("Revisión do documento e blog", "2027-01-08", "2027-01-24", False),
+    ("Vídeo e preparación da exposición", "2027-01-18", "2027-01-31", False),
+]
+
+
+def gantt():
+    from datetime import date
+    def dia(s): return date.fromisoformat(s)
+    ini, fin = dia("2026-10-01"), dia("2027-02-01")
+    total = (fin - ini).days
+    c = Lenzo(2000, 820, "Planificación do proxecto (diagrama de Gantt)")
+    x0, x1, y0, alto = 640, 1960, 150, 62
+    px = lambda d: x0 + (d - ini).days * (x1 - x0) / total
+    # Meses
+    for ano, mes, nome in ((2026, 10, "outubro"), (2026, 11, "novembro"), (2026, 12, "decembro"), (2027, 1, "xaneiro")):
+        xa = px(date(ano, mes, 1))
+        c.d.line((xa, y0 - 30, xa, y0 + alto * len(FASES)), fill="#c9d1d6", width=2)
+        c.d.text((xa + 10, y0 - 40), nome, font=fonte(22, True), fill=GRIS)
+    hoxe = px(dia("2026-12-06"))
+    for i, (nome, a, b, feito) in enumerate(FASES):
+        y = y0 + i * alto
+        c.d.text((40, y + 18), nome, font=fonte(21), fill=TEXTO)
+        cor, fondo = (AZUL, AZUL) if feito else (LARANXA, LARANXA_F)
+        c.d.rounded_rectangle((px(dia(a)), y + 12, max(px(dia(b)), px(dia(a)) + 12), y + 50), radius=8, fill=fondo, outline=cor, width=3)
+    c.d.line((hoxe, y0 - 10, hoxe, y0 + alto * len(FASES)), fill=VERDE, width=4)
+    c.d.text((hoxe + 8, y0 + alto * len(FASES) + 4), "6-12-2026", font=fonte(20, True), fill=VERDE)
+    yl = y0 + alto * len(FASES) + 50
+    c.d.rectangle((40, yl, 80, yl + 26), fill=AZUL); c.d.text((95, yl), "feito", font=fonte(21), fill=TEXTO)
+    c.d.rectangle((200, yl, 240, yl + 26), fill=LARANXA_F, outline=LARANXA, width=3); c.d.text((255, yl), "previsto (data de entrega por confirmar)", font=fonte(21), fill=TEXTO)
+    c.gardar("gantt.png")
+
+
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
     rede_fisica()
     rede_loxica()
     servizos()
+    logotipo()
+    gantt()
     print("Figuras gardadas en", SAIDA)

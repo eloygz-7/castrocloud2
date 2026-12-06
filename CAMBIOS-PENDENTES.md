@@ -102,3 +102,19 @@ notan o cambio. Non reinstalar pve2.
 - Figuras 1, 2 e 3 refeitas co script `documentos/diagramas/debuxar.py`
   (Pillow): pve2 con ct-zabbix, o cable con Ceph e a troncal, o túnel VXLAN e
   Ceph en vez da replicación ZFS.
+
+## 2026-12-06 · Word: plan de empresa e apartados que faltaban
+
+- Commit: o deste día.
+- Aplicar: copiar `documentos/CastroCloud - documento do proxecto.docx` sobre
+  o orixinal (`revisado/…docx`).
+- Redactados: 1 (motivación), 5.1 (Gantt, figura 5), 6.1-6.4 (SL de dous
+  socios, centro de datos, logotipo na figura 6, misión e valores, persoal),
+  7.1-7.4 (investimento, custos, previsión a tres anos, punto de equilibrio e
+  financiamento), 8.1-8.2 e 9. Bibliografía ampliada; índice automático na
+  portada; formato A4, márxenes de 2,5 cm, Arial e idioma galego.
+- Revisar: as cifras marcadas como estimación (memoria, xestoría, seguro,
+  prezos, clientes, retribucións, xuros e marketing) e as datas previstas do
+  Gantt.
+- Queda: centro e data de entrega, relación coa FCT e borrar a «Guía de
+  traballo» antes de entregar.
