@@ -91,3 +91,14 @@ notan o cambio. Non reinstalar pve2.
   57 s.
 - Falta: `LEEMEYARA.md` (apartado 2: pve2 con servizos, túnel e debuxo), a
   guía (apartados 0, 1, 7 e 8) e o Word.
+
+## 2026-12-06 · Word: pve2 como nodo completo e Ceph
+
+- Commit: o deste día.
+- Aplicar: copiar `documentos/CastroCloud - documento do proxecto.docx` sobre
+  o orixinal do PC de Eloy (`revisado/…docx`, LEEMEYARA apartado 7).
+- Cambiado: apartado 4.1 (troncal polo cable e túnel VXLAN, táboa de nodos,
+  Ceph en vez da replicación ZFS), plan de continuidade, 5.2, táboa de
+  dificultades 5.3 (pve2, VBS e unha fila nova das VLANs) e 5.4.
+- **Falta:** as figuras 1 e 3 (PNG) aínda debuxan pve2 só de quórum, a rede
+  «só anfitrión» e a replicación ZFS: hai que refacelas.

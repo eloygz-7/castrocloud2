@@ -50,25 +50,31 @@ M (2, 4, 80) y L (4, 8, 160).
 ## 2. El clúster que NO tienes (para que entiendas el código)
 
 ```
-Equipo Linux de Eloy (VirtualBox)              Equipo Windows (VirtualBox)
+Equipo Linux de Eloy (VirtualBox)              PC con Windows (VirtualBox, 16 GB)
 ┌───────────────┐  ┌───────────────┐            ┌───────────────┐
 │ pve1 .211     │  │ pve3 .213     │            │ pve2 .212     │
-│ ct-nextcloud  │  │ ct-web        │            │ solo quórum y │
+│ ct-nextcloud  │  │ ct-web        │            │ ct-zabbix     │
 │ OPNsense (200)│  │ ct-servizos   │            │ PBS secundario│
-│ PBS principal │  │ ct-zabbix     │            └───────────────┘
-└───────────────┘  │ IaaS · PBS    │
-                   └───────────────┘
-Wifi de casa 192.168.0.0/24 (nodos) · troncal VLAN «solo anfitrión» 192.168.56.0/24
-Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11, pve2 .12, pve3 .13
+│ PBS principal │  │ IaaS · PBS    │            └───────┬───────┘
+└───────┬───────┘  └───────┬───────┘                    │
+        └──── cable Ethernet (Ceph + troncal) ──────────┘
+              pve1 ══ túnel VXLAN de la troncal ══ pve2
+Wifi de casa 192.168.0.0/24 (nodos) · troncal VLAN por el cable, administración 192.168.56.0/24
+Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; mismo cable): pve1 .11, pve2 .12, pve3 .13
 ```
 
 > **castrocloud2:** esta es la versión nueva del proyecto, con Ceph. El
 > repositorio `castrocloud` queda congelado tal cual estaba; todo cambio va aquí.
 
-- **Proxmox VE 9.2**, 3 nodos. Los servicios solo en pve1 y pve3 (pve2 va lento).
-  Con pve1 y pve3 hay quórum. **Preparado, sin aplicar:** pve2 como nodo
-  completo en un PC nuevo (`pve2_servizos = false` hasta entonces; ver
-  `CAMBIOS-PENDENTES.md`).
+- **Proxmox VE 9.2**, 3 nodos iguales desde el 2026-12-06 (`pve2_servizos =
+  true`): pve2, en un PC nuevo con Windows, tiene 8 GB, 4 núcleos y
+  virtualización anidada, y lleva ct-zabbix. La HA puede mover cualquier
+  servidor a cualquiera de los tres.
+- **Troncal (vmbr1):** por el cable entre los dos PC (`troncal-polo-cable.sh`;
+  el PC de Eloy es 192.168.56.1 en `eno1`, con la ruta a las VLANs fija). A pve2
+  le llega por un **túnel VXLAN desde pve1** (`troncal-vxlan.sh`,
+  `var.tunel_troncal`), porque el Realtek de Windows quita las etiquetas de
+  VLAN. Si cae pve1, pve2 se queda sin troncal.
 - **Servidores:** contenedores **LXC Debian 13** creados con Terraform; dentro,
   cada servicio en **Docker Compose** en `/opt/castrocloud/<servizo>/`.
 
@@ -85,9 +91,9 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
   sale por el nodo (`scripts/configurar-nat.sh`). Solo cubre `10.99.0.0/30`
   (salida de OPNsense); los servidores salen por OPNsense.
 - **Ceph (aplicado el 2026-12-03):** un OSD por nodo (`/dev/sdf`,
-  puerto SATA 6), 3 monitores, gestores en pve1 y pve3, pool `ceph-datos`
-  (size 3, min_size 2) como almacenamiento RBD. El OSD de pve2 tiene
-  `primary-affinity 0` (guarda copia, no sirve lecturas). Sustituye a la
+  puerto SATA 6), 3 monitores, gestores en los tres nodos, pool `ceph-datos`
+  (size 3, min_size 2) como almacenamiento RBD; gestores en los tres nodos
+  y lecturas en los tres OSD desde el 2026-12-06. Sustituye a la
   replicación ZFS: el pool ZFS `datos` queda libre (pruebas de restauración).
   Los 4 contenedores y OPNsense ya tienen el disco en `ceph-datos`. Los discos
   de Ceph de pve1 y pve3 están en el NVMe (`~/VirtualBox VMs/pveN/`), no en el
@@ -95,8 +101,8 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
   pve3 (32 GB, al 53 %) son ahora los que limitan la capacidad (~30 GB útiles).
 - **Cable de Ceph:** si `cat /sys/class/net/eno1/speed` no da `1000`, Ceph va
   a 1 MB/s: revisar el cable (ya negoció 10 Mb/s una vez).
-- **HA y copias:** HA con reglas de afinidad estrictas (pve1 y pve3) sobre
-  Ceph; PBS en los 3 nodos (02:00 copia, 03:30 sincronización, RAID-Z1);
+- **HA y copias:** HA con reglas de afinidad estrictas (una por nodo, los
+  tres nodos) sobre Ceph; PBS en los 3 nodos (02:00 copia, 03:30 sincronización, RAID-Z1);
   `copia-mysql.sh` a las 01:30; informe de Zabbix a las 07:00.
 - **Web publicada:** router (puerto público 58843) → pve1:8443 → OPNsense (10.99.0.2:8443, Destination NAT) → ct-web:443
   (`scripts/publicar-web.sh`). Cuentas de WordPress: `admin` y `yara` (editora).
@@ -160,7 +166,8 @@ escapar `$` en los Compose (Docker interpola `$`), comentarios en gallego.
 | `configurar-ceph.sh` | Cada nodo (pve1, pve3, pve2, en ese orden) | `pveceph`: instala, init, mon, mgr, OSD en `/dev/sdf`; el último nodo crea el pool `ceph-datos`; idempotente |
 | `preparar-ceph-virtualbox.sh` / `.ps1` | Equipo Linux (pve1, pve3) / Windows (pve2) | Adaptador 3 en puente sobre el cable (virtio, `enp0s9`) y disco de Ceph en el puerto SATA 6 |
 | `preparar-pve2-completo.ps1` | Windows (pve2, MV apagada) | 8 GB, 4 núcleos, virtualización anidada y adaptador 2 (troncal, `enp0s8`) en puente sobre el cable, promiscuo |
-| `troncal-polo-cable.sh` | Equipo Linux | Pasa el adaptador 2 de pve1 y pve3 de `vboxnet0` al cable (en caliente), IP 192.168.56.1 del equipo en el cable con NetworkManager y `vboxnet0` a 192.168.57.1 sin DHCP; `--volver` |
+| `troncal-polo-cable.sh` | Equipo Linux (pve1 y pve3 **apagados**: en caliente VirtualBox no aplica bien el cambio) | Pasa el adaptador 2 de pve1 y pve3 de `vboxnet0` al cable, IP 192.168.56.1 del equipo en el cable con NetworkManager y `vboxnet0` a 192.168.57.1 sin DHCP; `--volver` |
+| `troncal-vxlan.sh` | pve1 y pve2 (`REMOTO=` la IP de Ceph del otro) | Túnel `vxtroncal` (VXLAN 100) en `/etc/network/interfaces`, antes del `terraform apply` que lo pone como puerto de `vmbr1` |
 | `copia-mysql.sh` | Cada servidor (cron) | Captura la salida antes de `grep -q` (por `pipefail`) |
 | `informe-zabbix.py` | ct-zabbix | Solo biblioteca estándar; claves `system.cpu.util`, `vm.memory.util`, `vfs.fs.dependent.size[/,pused]` |
 | `publicar-web.sh` | pve1 y pve3 | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |
@@ -299,6 +306,11 @@ El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
 | OSD de Ceph en el disco USB | 1 MB/s y 300 ms de latencia: los discos de Ceph van en el NVMe |
 | ISO de OPNsense en cada `plan` | La URL da el tamaño del `.bz2`: `overwrite = false` |
 | LAN de OPNsense vuelve a `.101` | Queda un `dhclient` de la WAN de fábrica: reiniciar OPNsense tras cambiar IP en la consola |
+| Tarjetas de VirtualBox en caliente | `controlvm nicN` puede dejar la tarjeta sin tráfico: cambiarlas con la MV apagada |
+| VLANs a pve2 por el cable | El Realtek de Windows quita la etiqueta al recibir: túnel VXLAN desde pve1 |
+| Virtualización anidada en Windows | Además de `bcdedit`, quitar VBS (`VirtualizationBasedSecurityStatus` = 0) |
+| Apagar el clúster | El último nodo en quedarse solo se reinicia (vigilante de la HA): `ceph osd set noout` y apagar los tres a la vez |
+| Plantillas en pve2 | Su wifi va a 30 KB/s: copiarlas desde pve1 por el cable |
 
 Las incidencias, para el profesor, se anotan en gallego en `documentos/Incidencias.md`.
 

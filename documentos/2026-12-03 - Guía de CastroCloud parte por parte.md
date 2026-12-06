@@ -58,10 +58,11 @@ Desde el 2026-12-03 el clúster está **al día con el código**:
 |---|---|
 | **Ceph** | Aplicado: 3 mon, 3 OSD, los 4 contenedores y OPNsense con disco en `ceph-datos`, sin replicación ZFS. Los discos de Ceph de pve1 y pve3 están en el NVMe; el de pve2 tiene 40 GB |
 | **VLANs con OPNsense** | Aplicado: los servidores están en 10.10.10.x y 10.10.20.x; las IPs de la wifi (192.168.0.231-234) ya no existen |
+| **pve2 como nodo completo** (2026-12-06) | Aplicado: pve2 en un PC nuevo con Windows (8 GB, 4 núcleos, virtualización anidada), lleva ct-zabbix; la troncal va por el cable y a pve2 le llega por un túnel VXLAN desde pve1 |
+| **Web desde fuera** (2026-12-06) | Aplicado: router → pve1:8443 → OPNsense (Destination NAT) → ct-web:443 |
 
-Queda pendiente **la web desde fuera a través de OPNsense** y algún detalle
-de OPNsense (apartado 15 y `CAMBIOS-PENDENTES.md`). Las incidencias de ese
-día están en `documentos/Incidencias.md`.
+Lo que falta está en el apartado 15 y en `CAMBIOS-PENDENTES.md`. Las
+incidencias y cómo se resolvieron están en `documentos/Incidencias.md`.
 
 ---
 
@@ -78,7 +79,7 @@ discos como si fueran reales.
 |---|---|---|---|
 | pve1 | Linux de Eloy | 8 GB / 4 | Virtualización anidada **on** (puede llevar la VM de OPNsense) |
 | pve3 | Linux de Eloy | 8 GB / 4 | Igual que pve1 |
-| pve2 | Windows | 4 GB / 2 | Virtualización anidada **off** (el PC no puede). Solo quórum, copia de Ceph y PBS secundario |
+| pve2 | Windows (PC nuevo, 16 GB) | 8 GB / 4 | Virtualización anidada **on** (hubo que quitar la seguridad basada en virtualización, VBS, de Windows). Lleva ct-zabbix, su copia de Ceph y el PBS secundario |
 
 ### Cómo es una MV por dentro
 
@@ -87,7 +88,7 @@ discos como si fueran reales.
 | Adaptador VirtualBox | Dentro de Proxmox | Modo | Para qué |
 |---|---|---|---|
 | 1 | `enp0s3` → `vmbr0` | Puente sobre la wifi | Acceso a los nodos (192.168.0.21x), web de Proxmox, Internet |
-| 2 | `enp0s8` → `vmbr1` | Solo anfitrión (`vboxnet0`) | Troncal de VLANs y red de administración (solo pve1 y pve3) |
+| 2 | `enp0s8` → `vmbr1` | Puente sobre el **cable** Ethernet, modo promiscuo | Troncal de VLANs y red de administración (`troncal-polo-cable.sh`). En pve2 no se usa: le llega por el túnel VXLAN (apartado 3) |
 | 3 | `enp0s9` → `vmbr3` | Puente sobre el **cable** Ethernet | Red de Ceph (10.30.0.0/24) |
 
 **Discos** (controladora SATA; el puerto decide el nombre dentro):
@@ -113,10 +114,17 @@ discos como si fueran reales.
 | `crear-nodo-proxmox.ps1` | Windows | Lo mismo para pve2, en PowerShell (`-Adaptador "Wi-Fi"`) |
 | `preparar-disco-externo.sh` | Linux | Formatea un disco USB, lo monta en `/mnt/castrocloud` y crea allí los discos de pve1/pve3 (sdb-sde), porque el disco interno se queda corto |
 | `preparar-ceph-virtualbox.sh` / `.ps1` | Linux / Windows | Añade el adaptador 3 (cable) y el disco de Ceph en el puerto 6 |
+| `preparar-pve2-completo.ps1` | Windows | pve2 a 8 GB y 4 núcleos, virtualización anidada y adaptador 2 en el cable |
+| `troncal-polo-cable.sh` | Linux | Pasa el adaptador 2 de pve1 y pve3 al cable y da al PC la IP 192.168.56.1 en él, con la ruta a las VLANs (perfil de NetworkManager, se mantiene al reiniciar) |
 | `rede-laboratorio.sh` | Linux | **Plan B**, no se usa: si la wifi del instituto aísla los equipos, monta una red propia 10.20.0.0/24 por cable |
 
-Todos piden la MV **apagada**: VirtualBox no deja cambiar tarjetas ni
-controladoras en marcha.
+Todos piden la MV **apagada**: VirtualBox no deja cambiar controladoras en
+marcha, y las tarjetas cambiadas en caliente pueden quedarse sin pasar
+tráfico (pasó el 2026-12-06).
+
+Para la virtualización anidada en Windows no basta `bcdedit /set
+hypervisorlaunchtype off`: también hay que quitar VBS (comprobar que
+`VirtualizationBasedSecurityStatus` da `0`; ver `documentos/Incidencias.md`).
 
 ### Qué cambiar y dónde
 
@@ -148,8 +156,9 @@ Los tres nodos forman un **clúster**:
   cualquiera con `node_name`.
 - **Quórum**: el clúster solo toma decisiones si hay mayoría (2 de 3). Si
   quedan dos nodos, sigue funcionando; si queda uno, se bloquea para no
-  hacer tonterías (por ejemplo, arrancar dos veces el mismo servidor). pve2
-  existe sobre todo para dar ese tercer voto.
+  hacer tonterías (por ejemplo, arrancar dos veces el mismo servidor). Por
+  eso, para apagarlo todo, se apagan los tres nodos casi a la vez: el último
+  que queda solo lo reinicia el vigilante de la HA.
 
 ### Cómo se conecta Terraform
 
@@ -163,7 +172,8 @@ certificado autofirmado.
 | Quiero… | Toco… |
 |---|---|
 | Que Terraform hable con otro nodo | `proxmox_endpoint` en `terraform.tfvars` |
-| Que pve2 también lleve servicios | `nodos_servizos` en `variables.tf` (añadir `"pve2"`) y revisar la regla de HA. Ojo: pve2 no tiene RAM ni virtualización anidada |
+| Que pve2 deje de llevar servicios | `pve2_servizos = false` en `terraform.tfvars` (sus contenedores vuelven a pve1/pve3) |
+| Qué contenedores prefieren pve2 | `reparto_pve2` en `variables.tf` (ahora `ct-zabbix`) |
 
 ---
 
@@ -178,7 +188,7 @@ dentro del nodo; los invitados se «enchufan» a él y él sale por una tarjeta.
                   ┌───────────────────────── nodo pve1 / pve3 ──────────────────────────┐
 wifi de casa ─────┤ vmbr0  192.168.0.21x  acceso al nodo, web de Proxmox, Internet       │
                   │                                                                      │
-vboxnet0 ─────────┤ vmbr1  troncal VLAN-aware (sin IP)                                   │
+cable Ethernet ───┤ vmbr1  troncal VLAN-aware (sin IP)                                   │
 (PC de Eloy .1)   │   ├── sin etiqueta: administración 192.168.56.0/24 (OPNsense .2)     │
                   │   ├── VLAN 10 servizos 10.10.10.0/24 ── ct-nextcloud, ct-web, ct-servizos
                   │   ├── VLAN 20 xestion  10.10.20.0/24 ── ct-zabbix                     │
@@ -186,9 +196,27 @@ vboxnet0 ─────────┤ vmbr1  troncal VLAN-aware (sin IP)      
                   │                                                                      │
    (interna) ─────┤ vmbr2  10.99.0.1/30  salida de OPNsense (WAN 10.99.0.2), el nodo NAT │
                   │                                                                      │
-cable Ethernet ───┤ vmbr3  10.30.0.1x/24  red de Ceph (también en pve2)                  │
+cable Ethernet ───┤ vmbr3  10.30.0.1x/24  red de Ceph                                     │
                   └──────────────────────────────────────────────────────────────────────┘
 ```
+
+Por el **mismo cable** van, sin etiqueta, Ceph (10.30.0.0/24) y la
+administración (192.168.56.0/24), y con etiqueta las VLANs 10, 20 y 30.
+
+**pve2 y el túnel VXLAN.** pve2 tiene los mismos puentes, pero a su `vmbr1`
+la troncal no llega por el cable: el controlador Realtek del PC con Windows
+quita la etiqueta de VLAN a las tramas que recibe. Por eso va dentro de un
+**túnel VXLAN** (`vxtroncal`, VNI 100) entre pve1 y pve2 sobre la red de
+Ceph: cada trama, con su etiqueta, viaja dentro de un paquete UDP que
+Windows no toca.
+
+```
+pve2 vmbr1 ── vxtroncal ══ túnel UDP 4789 por 10.30.0.0/24 ══ vxtroncal ── vmbr1 pve1 ── cable ── pve3, PC
+```
+
+Solo une pve1 y pve2 para que no haya bucles (pve3 llega a pve2 a través de
+pve1). Consecuencia: **si cae pve1, pve2 se queda sin troncal** hasta que
+vuelva. MTU 1500: lo que no cabe en el túnel se fragmenta.
 
 ### Cómo viaja un paquete
 
@@ -211,8 +239,8 @@ un CPD con cable, la WAN de OPNsense iría directa al router.
 PC 192.168.56.1 ──ruta 10.10.0.0/16 via 192.168.56.2──► OPNsense ──VLAN──► servidor
 ```
 
-Esa ruta se pone con `sudo ip route add 10.10.0.0/16 via 192.168.56.2` y se
-pierde al reiniciar el PC.
+Esa ruta la pone el perfil de NetworkManager `castrocloud-troncal` que crea
+`troncal-polo-cable.sh`, y se mantiene al reiniciar el PC.
 
 **Los servidores entre sí**: ct-web y ct-nextcloud están en la misma VLAN y se
 hablan directamente. ct-zabbix (VLAN 20) habla con los demás pasando por
@@ -222,11 +250,12 @@ OPNsense, que decide si lo deja.
 
 | Fichero | Qué define |
 |---|---|
-| `terraform/rede.tf` | `vmbr1` (troncal, puerto `enp0s8`, `vlan_aware`) y `vmbr2` (10.99.0.1/30) en pve1 y pve3 |
+| `terraform/rede.tf` | `vmbr1` (troncal, `vlan_aware`; puertos `enp0s8` en pve1 y pve3, más `vxtroncal` en pve1 y solo `vxtroncal` en pve2) y `vmbr2` (10.99.0.1/30) en los tres |
 | `terraform/ceph.tf` | `vmbr3` (10.30.0.1x/24, puerto `enp0s9`) en los tres nodos |
-| `terraform/variables.tf` | `vlans`, `interface_troncal`, `saida_opnsense`, `ceph`, `dns` |
+| `terraform/variables.tf` | `vlans`, `interface_troncal`, `tunel_troncal`, `saida_opnsense`, `ceph`, `dns`, `pve2_servizos`, `reparto_pve2` |
+| `scripts/troncal-vxlan.sh` | Crea `vxtroncal` en `/etc/network/interfaces` de pve1 y pve2 (antes del `terraform apply`; la API de Proxmox solo acepta como puerto lo que ve en ese fichero) |
 | `scripts/configurar-nat.sh` | Reenvío IPv4 + regla nft `masquerade` para 10.99.0.0/30 + servicio systemd para que dure tras reiniciar |
-| `scripts/publicar-web.sh` | Abre **solo** WordPress a Internet: router (puerto público) → pve3:8443 → ct-web:443 |
+| `scripts/publicar-web.sh` | Abre **solo** WordPress a Internet: router (puerto público) → pve1:8443 → OPNsense 10.99.0.2:8443 (Destination NAT) → ct-web:443. Ejecutado en pve1 y pve3: solo funciona en el nodo donde esté OPNsense |
 
 ### Qué cambiar y dónde
 
@@ -301,12 +330,10 @@ vtnet1 (LAN) ── vmbr1 ── sin etiqueta 192.168.56.2 · vlan01 10.10.10.1 
 - Cada bloque de cada servidor se guarda **3 veces**, una en cada nodo
   (`size 3`). Se puede seguir escribiendo con 2 (`min_size 2`).
 - Los **monitores** (uno por nodo) llevan el mapa de quién guarda qué, y
-  necesitan mayoría, como el quórum. Los **gestores** (pve1 y pve3) dan
-  estadísticas.
+  necesitan mayoría, como el quórum. Los **gestores** (uno en cada nodo, uno
+  activo) dan estadísticas.
 - Todo el tráfico entre OSD va por la red de Ceph (`vmbr3`, el cable), no por
   la wifi.
-- pve2 tiene `primary-affinity 0`: guarda su copia pero no responde las
-  lecturas, porque es el más lento.
 
 Lo importante para la HA: **el disco no está en un nodo, está en todos**. Si
 un nodo cae, otro arranca el servidor con el disco tal como estaba.
@@ -404,7 +431,7 @@ terraform state rm RECURSO                      # olvidar un recurso sin borrarl
 | `variables.tf` | Todas las variables | — |
 | `almacenamento.tf` | `locals`, pool ZFS y `zfs-datos` | `disco_zfs`, `nodos_servizos` |
 | `ceph.tf` | `vmbr3` en los 3 nodos | `ceph` |
-| `rede.tf` | `vmbr1` y `vmbr2` en pve1 y pve3 | `interface_troncal`, `saida_opnsense` |
+| `rede.tf` | `vmbr1` y `vmbr2` en los nodos de servicios (con el túnel a pve2) | `interface_troncal`, `tunel_troncal`, `saida_opnsense` |
 | `main.tf` | Plantilla Debian, contraseña root, los 4 contenedores | `contedores`, `vlans`, `dns`, `plantilla_lxc`, `ssh_clave_publica` |
 | `opnsense.tf` | ISO, VM 200, su recurso de HA | `opnsense`, `opnsense_iso`, `opnsense_instalado` |
 | `alta-disponibilidade.tf` | Recursos de HA y reglas de preferencia | `contedores`, `opnsense` |
@@ -483,11 +510,12 @@ haga nada, en uno o dos minutos.
 1. **Recurso de HA** por servidor (`ct:211`… y `vm:200`): Proxmox vigila que
    esté `started`. Si falla, lo reinicia una vez (`max_restart 1`); si sigue
    fallando, lo mueve una vez (`max_relocate 1`).
-2. **Regla de preferencia** por nodo de servicios (`preferir-pve1`,
-   `preferir-pve3`): cada servidor tiene prioridad 2 en su nodo y 1 en el otro.
-   Cuando su nodo vuelve, regresa a él.
-3. **`strict = true`**: nunca va a un nodo fuera de la lista. Es decir, nunca a
-   pve2, que no tiene RAM.
+2. **Regla de preferencia** por nodo (`preferir-pve1`, `preferir-pve2`,
+   `preferir-pve3`): cada servidor tiene prioridad 2 en su nodo y 1 en los
+   otros dos. Cuando su nodo vuelve, regresa a él. ct-nextcloud y OPNsense
+   prefieren pve1; ct-zabbix, pve2; ct-web y ct-servizos, pve3.
+3. **`strict = true`**: nunca va a un nodo fuera de la lista (los tres
+   nodos de `local.servizos`; con `pve2_servizos = false`, solo pve1 y pve3).
 
 ### Lo que pasa si cae pve3
 
@@ -495,7 +523,7 @@ haga nada, en uno o dos minutos.
 00:00  pve3 deja de responder
 00:xx  pve1 y pve2 siguen teniendo mayoría (2 de 3) → el clúster decide
 ~01:00 pve3 queda «fenced» (se da por muerto, para no arrancar nada dos veces)
-~01:30 ct-web, ct-servizos y ct-zabbix arrancan en pve1, con sus discos de Ceph
+~01:30 ct-web y ct-servizos arrancan en pve1 o pve2, con sus discos de Ceph
        (Ceph sigue escribiendo con 2 copias: min_size 2)
        ... pve3 vuelve ...
        los tres regresan a pve3 (prioridad 2)
@@ -503,14 +531,16 @@ haga nada, en uno o dos minutos.
 
 Lo que **no** aguanta: perder dos nodos a la vez (no hay mayoría ni para el
 clúster ni para Ceph), y que pve1 y pve3 caigan juntos (los dos están en el
-mismo PC de Eloy: si se apaga ese PC, solo queda pve2, y está solo).
+mismo PC de Eloy: si se apaga ese PC, solo queda pve2, y está solo). Y si cae
+pve1, ct-zabbix sigue en pve2 pero sin red hasta que vuelva pve1 (el túnel
+de la troncal sale de pve1).
 
 ### Qué cambiar y dónde
 
 | Quiero… | Toco… |
 |---|---|
 | Que un servidor no tenga HA | Quitarlo del `for_each` de `proxmox_haresource.contedores` (filtrar) |
-| Que pueda ir a pve2 | `nodos_servizos` o `strict = false` (pve2 no tiene recursos) |
+| Que pve2 no lleve servidores | `pve2_servizos = false` en `terraform.tfvars` |
 | Más reintentos | `max_restart` / `max_relocate` |
 | Probarlo | Modo mantenimiento: `ha-manager crm-command node-maintenance enable pve3` (los contenedores pasan a pve1 en ~45 s) y `... disable pve3` para volver. `ha-manager migrate` a pve1 se rechaza: las reglas son estrictas |
 
@@ -819,12 +849,10 @@ Con los servidores ya en las VLANs, las IPs por defecto de los scripts
 variables.
 
 **Falta** (detalle en `CAMBIOS-PENDENTES.md`):
-- **La web no se ve desde fuera.** `publicar-web.sh` está en pve3 y manda el
-  puerto a `10.99.0.2:8443`, pero `vmbr2` es local de cada nodo: desde pve3
-  no se llega a OPNsense, que está en pve1. Y desde pve1 tampoco responde,
-  así que en OPNsense falta algo: la regla de la WAN asociada al Port Forward,
-  o «Block private networks» sigue marcado en la WAN (`10.99.0.1` es privada).
-- Nombres de OPT1-3 y copia de la configuración de OPNsense.
+- Entrar en Nextcloud con un usuario del LDAP y mirar en Zabbix los cuatro en
+  verde.
+- Si la HA mueve OPNsense a pve3, la web desde fuera cae hasta cambiar el
+  router a pve3 (`publicar-web.sh` ya está en los dos nodos).
 
 Corregido el 2026-12-03: el ejemplo de `terraform.tfvars` (ya no trae un
 bloque `contedores` viejo), `probar-restauracion.sh` (prueba el 212 por
