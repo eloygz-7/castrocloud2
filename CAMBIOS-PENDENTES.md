@@ -94,8 +94,7 @@ notan o cambio. Non reinstalar pve2.
 ## 2026-12-06 · Word: pve2 como nodo completo e Ceph
 
 - Commit: o deste día.
-- Aplicar: copiar `documentos/CastroCloud - documento do proxecto.docx` sobre
-  o orixinal do PC de Eloy (`revisado/…docx`, LEEMEYARA apartado 7).
+- Aplicado o 2026-12-06: copiado sobre o orixinal (`revisado/…docx`).
 - Cambiado: apartado 4.1 (troncal polo cable e túnel VXLAN, táboa de nodos,
   Ceph en vez da replicación ZFS), plan de continuidade, 5.2, táboa de
   dificultades 5.3 (pve2, VBS e unha fila nova das VLANs) e 5.4.
@@ -106,8 +105,7 @@ notan o cambio. Non reinstalar pve2.
 ## 2026-12-06 · Word: plan de empresa e apartados que faltaban
 
 - Commit: o deste día.
-- Aplicar: copiar `documentos/CastroCloud - documento do proxecto.docx` sobre
-  o orixinal (`revisado/…docx`).
+- Aplicado o 2026-12-06: copiado sobre o orixinal (`revisado/…docx`).
 - Redactados: 1 (motivación), 5.1 (Gantt, figura 5), 6.1-6.4 (SL de dous
   socios, centro de datos, logotipo na figura 6, misión e valores, persoal),
   7.1-7.4 (investimento, custos, previsión a tres anos, punto de equilibrio e
