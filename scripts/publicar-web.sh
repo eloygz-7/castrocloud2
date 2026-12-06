@@ -15,9 +15,11 @@
 #
 # Que garante que non se chegue a outra cousa:
 #   - o router só reenvía ese porto (a web de Proxmox, SSH etc. non se ven);
-#   - pve3 traduce ese porto a un único destino, ct-web:443 (Nginx con HTTPS);
-#   - o cortalumes de pve3 só deixa pasar cara a ct-web, desde fóra da rede
-#     local, ese porto 443: calquera outro tráfico redirixido descártase;
+#   - o nodo traduce ese porto a un único destino, a WAN de OPNsense, e
+#     OPNsense só o leva a ct-web:443 (Nginx con HTTPS);
+#   - o cortalumes do nodo só deixa pasar ese destino desde fóra da rede
+#     local (calquera outro tráfico redirixido descártase), e a WAN de
+#     OPNsense só ten aberto ese porto;
 #   - en WordPress, a persoa ten rol de editora (non instala plugins nin
 #     temas), o acceso ten límite de intentos e XML-RPC está pechado.
 #
