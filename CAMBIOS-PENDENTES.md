@@ -95,6 +95,14 @@ notan o cambio. Non reinstalar pve2.
 
 ## 2026-12-04 · pve2 como nodo completo (despois de mover pve2 ao PC novo)
 
+**2026-12-06:** pasos 1 e 2 feitos (pve2 con 8 GB, 4 núcleos e `svm` = 4 tras
+quitar VBS en Windows, ver `documentos/Incidencias.md`). **Paso 3 fallou:**
+`troncal-polo-cable.sh` cambia o adaptador 2 de pve1 e pve3 en quente e
+VirtualBox non o aplica ben (pve3 non recibía nada pola troncal, e nin sequera
+volvendo con `--volver`). Arranxouse apagando e acendendo pve3 e pve1 desde
+VirtualBox. **Próximo intento:** co script cambiar o adaptador cos nodos
+APAGADOS (`modifyvm`), e despois arrancalos.
+
 pve2 deixa de ser só de quórum: 8 GB, 4 núcleos, as VLANs polo cable e
 ct-zabbix como servidor seu; a HA pode mover calquera servidor a calquera dos
 tres nodos. O código xa está, pero **apagado** (`pve2_servizos = false`): un
