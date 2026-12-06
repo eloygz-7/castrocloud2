@@ -2,11 +2,16 @@
 # CastroCloud · Publica en Internet SÓ a web de WordPress (HTTPS), por un porto.
 #
 # Para que Yara edite a web desde a súa casa. O router de Eloy redirixe un
-# único porto (por defecto 8443) a pve3; pve3 pásao ao HTTPS de ct-web e a
-# nada máis:
+# único porto (por defecto 8443) a pve1, o nodo de OPNsense; pve1 pásao á WAN
+# de OPNsense, que o leva ao HTTPS de ct-web (Destination NAT) e a nada máis:
 #
-#   Internet --TCP 58843--> router --> pve3 (192.168.0.213:8443) --> ct-web:443
+#   Internet --TCP 58843--> router --> pve1 (192.168.0.211:8443)
+#            --> OPNsense (10.99.0.2:8443) --> ct-web (10.10.10.12:443)
 #   (o porto público, 58843, escóllese no router; o 8443 é o do nodo)
+#
+# vmbr2 (a WAN de OPNsense) é local de cada nodo: só funciona no nodo onde
+# estea OPNsense. Execútase tamén en pve3 para que, se a HA move OPNsense
+# alí, abonde con cambiar o router a pve3.
 #
 # Que garante que non se chegue a outra cousa:
 #   - o router só reenvía ese porto (a web de Proxmox, SSH etc. non se ven);
@@ -16,9 +21,10 @@
 #   - en WordPress, a persoa ten rol de editora (non instala plugins nin
 #     temas), o acceso ten límite de intentos e XML-RPC está pechado.
 #
-# Execútase como root en pve3, unha vez:
+# Execútase como root en pve1 e en pve3, unha vez:
+#   ssh root@192.168.0.211 'bash -s' < scripts/publicar-web.sh
 #   ssh root@192.168.0.213 'bash -s' < scripts/publicar-web.sh
-# Para retiralo:  ssh root@192.168.0.213 'bash -s -- --quitar' < scripts/publicar-web.sh
+# Para retiralo:  ssh root@192.168.0.211 'bash -s -- --quitar' < scripts/publicar-web.sh
 #
 # Opcións: PORTO (8443), DESTINO, PORTO_DESTINO e REDE_LOCAL.
 # Por defecto, coas VLANs: DESTINO é a WAN de OPNsense (10.99.0.2:8443), que
@@ -58,9 +64,13 @@ table ip castrocloud_web {
         type nat hook postrouting priority srcnat; policy accept;
         ct status dnat ip saddr $REDE_LOCAL ip daddr $DESTINO tcp dport $PORTO_DESTINO masquerade
     }
-    # O que veña redirixido de fóra da rede local só pode ir a ct-web:443
+    # O que veña redirixido de fóra da rede local só pode ir a ct-web:443.
+    # Só se mira o sentido de ida: as respostas (ct direction reply) saen do
+    # destino, con orixe fóra da rede local cando é a WAN de OPNsense
+    # (10.99.0.2), e sen esta condición tamén se descartarían
     chain forward {
         type filter hook forward priority filter; policy accept;
+        ct direction reply accept
         ct status dnat ip saddr != $REDE_LOCAL ip daddr $DESTINO tcp dport $PORTO_DESTINO accept
         ct status dnat ip saddr != $REDE_LOCAL drop
     }

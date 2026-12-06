@@ -99,10 +99,15 @@ contrasinais cifrados. Ademais, a MV entra na copia diaria do PBS.
 
 Para editar a web desde fóra (`scripts/publicar-web.sh`):
 
-1. En pve3, o porto público vai á WAN de OPNsense:
+1. En pve1 (e en pve3, por se a HA move alí OPNsense), o porto público vai á
+   WAN de OPNsense:
    ```bash
-   ssh root@192.168.0.213 'DESTINO=10.99.0.2 PORTO_DESTINO=8443 bash -s' < scripts/publicar-web.sh
+   ssh root@192.168.0.211 'bash -s' < scripts/publicar-web.sh
+   ssh root@192.168.0.213 'bash -s' < scripts/publicar-web.sh
    ```
-2. En OPNsense, Firewall → NAT → Port Forward: interface WAN, TCP, porto de
-   destino `8443`, redirixir a `10.10.10.12`, porto `443`. Crea a regra da WAN
-   que só deixa pasar ese tráfico a ct-web.
+2. En OPNsense, Cortalumes → NAT → **Destination NAT** (antes «Port Forward»):
+   interface WAN, TCP, destino «Dirección WAN», porto `8443`, redirixir a
+   `10.10.10.12`, porto `HTTPS (443)`, **Firewall rule: Permitir** (sen ela a
+   WAN descarta o tráfico). Gardar e Aplicar.
+3. No router, o porto público redirixido a pve1 (`192.168.0.211:8443`).
+4. Comprobar: `ssh root@192.168.0.213 'curl -sk -o /dev/null -w "%{http_code}\n" https://192.168.0.211:8443'` (200) e desde datos móbiles.

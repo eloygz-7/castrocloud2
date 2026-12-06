@@ -98,7 +98,7 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; cable entre los dos equipos): pve1 .11,
 - **HA y copias:** HA con reglas de afinidad estrictas (pve1 y pve3) sobre
   Ceph; PBS en los 3 nodos (02:00 copia, 03:30 sincronización, RAID-Z1);
   `copia-mysql.sh` a las 01:30; informe de Zabbix a las 07:00.
-- **Web publicada:** router (puerto público 58843) → pve3:8443 → ct-web:443
+- **Web publicada:** router (puerto público 58843) → pve1:8443 → OPNsense (10.99.0.2:8443, Destination NAT) → ct-web:443
   (`scripts/publicar-web.sh`). Cuentas de WordPress: `admin` y `yara` (editora).
 
 ---
@@ -163,7 +163,7 @@ escapar `$` en los Compose (Docker interpola `$`), comentarios en gallego.
 | `troncal-polo-cable.sh` | Equipo Linux | Pasa el adaptador 2 de pve1 y pve3 de `vboxnet0` al cable (en caliente), IP 192.168.56.1 del equipo en el cable con NetworkManager y `vboxnet0` a 192.168.57.1 sin DHCP; `--volver` |
 | `copia-mysql.sh` | Cada servidor (cron) | Captura la salida antes de `grep -q` (por `pipefail`) |
 | `informe-zabbix.py` | ct-zabbix | Solo biblioteca estándar; claves `system.cpu.util`, `vm.memory.util`, `vfs.fs.dependent.size[/,pused]` |
-| `publicar-web.sh` | pve3 | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |
+| `publicar-web.sh` | pve1 y pve3 | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |
 | `configurar-nat.sh` | pve1 y pve3 | Tabla nft `castrocloud_nat` y servicio systemd |
 | `alta-editora-web.sh`, `novo-contrasinal-web.sh` | Equipo de admin | WP-CLI por SSH; la contraseña solo se muestra |
 | `configurar-pbs.sh`, `probar-restauracion.sh`, `preparar-disco-externo.sh` | Nodos | Copias |
