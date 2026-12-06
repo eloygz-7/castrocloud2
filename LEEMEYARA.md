@@ -248,9 +248,8 @@ el `--syntax-check` no las renderiza.
 `publicar-web.sh` a `10.99.0.2:8443`. Las IP por defecto de los scripts ya son
 las buenas.
 
-**Falta** (en la web de OPNsense): Port Forward WAN TCP 8443 → `10.10.10.12:443`
-(sin él la web no se ve desde fuera), nombres de OPT1-3 y copia de la
-configuración. Ver `CAMBIOS-PENDENTES.md`.
+**Web desde fuera** (2026-12-06): router → pve1:8443 → OPNsense (Destination NAT)
+→ ct-web:443. Si la HA mueve OPNsense a pve3, cambiar el router a pve3.
 
 El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
 192.168.56.2` (se pierde al reiniciar).

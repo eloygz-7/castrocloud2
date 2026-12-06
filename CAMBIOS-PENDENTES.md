@@ -11,7 +11,7 @@ entrada. Ver `LEEMEYARA.md`, apartado 5.
 - Corte: ningún / uns minutos en WordPress (avisar a Yara)
 -->
 
-## 2026-12-03 · Web desde fóra a través de OPNsense (falta o router)
+## 2026-12-03 · Web desde fóra a través de OPNsense (aplicado o 2026-12-06; borrar esta entrada ao lela)
 
 O resto das VLANs xa está aplicado e comprobado (2026-12-03). O 2026-12-06:
 
@@ -22,9 +22,10 @@ O resto das VLANs xa está aplicado e comprobado (2026-12-03). O 2026-12-06:
 - `publicar-web.sh` corrixido (descartaba as respostas de OPNsense) e
   executado en pve1 e pve3. Comprobado: desde pve3, `https://192.168.0.211:8443` dá 200.
 
+- Router: porto público redirixido a pve1 (`192.168.0.211:8443`). Comprobado
+  desde datos móbiles: a web ábrese (con `https://`).
+
 Falta:
-- **No router**, cambiar o reenvío do porto público de `192.168.0.213` a
-  `192.168.0.211` (pve1), e comprobar desde datos móbiles.
 - Entrar en Nextcloud cun usuario do LDAP e mirar en Zabbix os catro en verde.
 
 ## 2026-12-04 · pve2 a outro PC con Windows (Ryzen 5 7535HS, 16 GB)
