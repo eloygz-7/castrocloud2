@@ -100,5 +100,6 @@ notan o cambio. Non reinstalar pve2.
 - Cambiado: apartado 4.1 (troncal polo cable e túnel VXLAN, táboa de nodos,
   Ceph en vez da replicación ZFS), plan de continuidade, 5.2, táboa de
   dificultades 5.3 (pve2, VBS e unha fila nova das VLANs) e 5.4.
-- **Falta:** as figuras 1 e 3 (PNG) aínda debuxan pve2 só de quórum, a rede
-  «só anfitrión» e a replicación ZFS: hai que refacelas.
+- Figuras 1, 2 e 3 refeitas co script `documentos/diagramas/debuxar.py`
+  (Pillow): pve2 con ct-zabbix, o cable con Ceph e a troncal, o túnel VXLAN e
+  Ceph en vez da replicación ZFS.
