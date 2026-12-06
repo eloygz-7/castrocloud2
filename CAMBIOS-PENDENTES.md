@@ -89,8 +89,7 @@ notan o cambio. Non reinstalar pve2.
 - Comprobado: os catro servizos e o DNS responden; Ceph HEALTH_OK con 3 mgr;
   proba de HA (`node-maintenance` en pve2): ct-zabbix sae en 46 s e volve en
   57 s.
-- Falta: `LEEMEYARA.md` (apartado 2: pve2 con servizos, túnel e debuxo), a
-  guía (apartados 0, 1, 7 e 8) e o Word.
+- Documentado (LEEMEYARA, guía e Word) o 2026-12-06.
 
 ## 2026-12-06 · Word: pve2 como nodo completo e Ceph
 
