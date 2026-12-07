@@ -2,16 +2,19 @@
 # CastroCloud · Publica en Internet SÓ a web de WordPress (HTTPS), por un porto.
 #
 # Para que Yara edite a web desde a súa casa. O router de Eloy redirixe un
-# único porto (por defecto 8443) a pve1, o nodo de OPNsense; pve1 pásao á WAN
-# de OPNsense, que o leva ao HTTPS de ct-web (Destination NAT) e a nada máis:
+# único porto (por defecto 8443) ao nodo de OPNsense; o nodo pásao á WAN de
+# OPNsense, que o leva ao HTTPS de ct-web (Destination NAT) e a nada máis:
 #
-#   Internet --TCP 58843--> router --> pve1 (192.168.0.211:8443)
+#   Internet --TCP 58843--> router --> IP flotante (192.168.0.210:8443, o nodo de OPNsense)
 #            --> OPNsense (10.99.0.2:8443) --> ct-web (10.10.10.12:443)
 #   (o porto público, 58843, escóllese no router; o 8443 é o do nodo)
 #
 # vmbr2 (a WAN de OPNsense) é local de cada nodo: só funciona no nodo onde
-# estea OPNsense. Execútase tamén en pve3 para que, se a HA move OPNsense
-# alí, abonde con cambiar o router a pve3.
+# estea OPNsense. Por iso execútase nos tres nodos e o router apunta á IP
+# flotante de scripts/ip-flotante.sh, que keepalived pon sempre no nodo de
+# OPNsense (a regra de abaixo colle o porto en calquera IP de vmbr0). Sen a
+# IP flotante, o router apunta a pve1 e hai que cambialo a man se a HA move
+# OPNsense.
 #
 # Que garante que non se chegue a outra cousa:
 #   - o router só reenvía ese porto (a web de Proxmox, SSH etc. non se ven);
@@ -23,8 +26,9 @@
 #   - en WordPress, a persoa ten rol de editora (non instala plugins nin
 #     temas), o acceso ten límite de intentos e XML-RPC está pechado.
 #
-# Execútase como root en pve1 e en pve3, unha vez:
+# Execútase como root nos tres nodos, unha vez:
 #   ssh root@192.168.0.211 'bash -s' < scripts/publicar-web.sh
+#   ssh root@192.168.0.212 'bash -s' < scripts/publicar-web.sh
 #   ssh root@192.168.0.213 'bash -s' < scripts/publicar-web.sh
 # Para retiralo:  ssh root@192.168.0.211 'bash -s -- --quitar' < scripts/publicar-web.sh
 #

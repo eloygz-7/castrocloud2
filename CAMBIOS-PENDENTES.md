@@ -116,3 +116,46 @@ notan o cambio. Non reinstalar pve2.
   Gantt.
 - Queda: centro e data de entrega, relación coa FCT e borrar a «Guía de
   traballo» antes de entregar.
+
+## 2026-12-07 · IP flotante para a web desde fóra (keepalived)
+
+Agora o router redirixe o porto público a pve1, pero a entrada da web só
+funciona no nodo onde está OPNsense (`vmbr2` é local). Se cae pve1, a HA leva
+OPNsense a pve3 ou a pve2 e a web deixa de verse ata cambiar o router. Cunha
+IP flotante (`192.168.0.210`) que keepalived pon sempre no nodo de OPNsense,
+o router apunta a ela e non hai que tocalo nunca máis.
+
+- Commit: o deste día (`scripts/ip-flotante.sh`; `publicar-web.sh` só cambia
+  nos comentarios: xa colle o porto en calquera IP de `vmbr0`).
+- Antes de empezar: no router, comprobar que `192.168.0.210` está fóra do
+  rango DHCP e que ningún equipo a usa (`ping -c2 192.168.0.210` sen
+  resposta). Se non, escoller outra e pasala como `IP_FLOTANTE=.../24`.
+- Corte: uns segundos da web desde fóra ao cambiar o router (paso 5).
+- Aplicar, en orde:
+  1. pve2 aínda non publica a web: `ssh root@192.168.0.212 'bash -s' < scripts/publicar-web.sh`
+     (pve2 xa ten `vmbr2` e o NAT desde que é nodo completo).
+  2. IP flotante nos tres nodos (instala keepalived):
+     ```
+     ssh root@192.168.0.211 'bash -s' < scripts/ip-flotante.sh
+     ssh root@192.168.0.212 'bash -s' < scripts/ip-flotante.sh
+     ssh root@192.168.0.213 'bash -s' < scripts/ip-flotante.sh
+     ```
+     En pve1 debe dicir que ten a IP; en pve2 e pve3, «de reserva (FAULT)».
+  3. Comprobar desde o equipo de Eloy: `ping -c2 192.168.0.210` e
+     `curl -k -o /dev/null -w '%{http_code}\n' https://192.168.0.210:8443` (200).
+     Se o ping non responde, a ponte da wifi de VirtualBox non deixa pasar a
+     IP secundaria: mirar `journalctl -u keepalived` en pve1 e
+     `ip neigh | grep 192.168.0.210` no equipo. Se non hai maneira, retirala
+     (`--quitar` nos tres) e seguir co router a pve1.
+  4. Proba de movemento sen tocar o router aínda:
+     `ha-manager crm-command node-maintenance enable pve1`. Cando OPNsense
+     estea «started» noutro nodo (`ha-manager status`), a IP debe estar nese
+     nodo (`ip -4 a show vmbr0`) e o `curl` do paso 3 volver dar 200. Despois
+     `... node-maintenance disable pve1` e comprobar que volve a pve1.
+  5. Router: cambiar o destino da redirección do porto público de
+     `192.168.0.211` a `192.168.0.210`. Comprobar desde datos móbiles.
+  6. Ao rematar: `LEEMEYARA.md` (apartado 2, «Web publicada», e a táboa de
+     scripts), a guía e `opnsense/LEEME.md` (apartado 7).
+- Ollo: se o cortalumes de Proxmox estivese activado, hai que permitir VRRP
+  (protocolo 112) entre os nodos. Mentres pve1 estea caído, pve2 segue sen
+  troncal (o túnel VXLAN sae de pve1): é outro cambio.

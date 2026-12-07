@@ -170,7 +170,8 @@ escapar `$` en los Compose (Docker interpola `$`), comentarios en gallego.
 | `troncal-vxlan.sh` | pve1 y pve2 (`REMOTO=` la IP de Ceph del otro) | Túnel `vxtroncal` (VXLAN 100) en `/etc/network/interfaces`, antes del `terraform apply` que lo pone como puerto de `vmbr1` |
 | `copia-mysql.sh` | Cada servidor (cron) | Captura la salida antes de `grep -q` (por `pipefail`) |
 | `informe-zabbix.py` | ct-zabbix | Solo biblioteca estándar; claves `system.cpu.util`, `vm.memory.util`, `vfs.fs.dependent.size[/,pused]` |
-| `publicar-web.sh` | pve1 y pve3 | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |
+| `publicar-web.sh` | pve1 y pve3 (y pve2 con la IP flotante) | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |
+| `ip-flotante.sh` | Los tres nodos (**preparado, sin aplicar**: CAMBIOS-PENDENTES) | keepalived en unicast: la IP `192.168.0.210` va al nodo donde está OPNsense (MV 200); el router apuntará a ella |
 | `configurar-nat.sh` | pve1 y pve3 | Tabla nft `castrocloud_nat` y servicio systemd |
 | `alta-editora-web.sh`, `novo-contrasinal-web.sh` | Equipo de admin | WP-CLI por SSH; la contraseña solo se muestra |
 | `configurar-pbs.sh`, `probar-restauracion.sh`, `preparar-disco-externo.sh` | Nodos | Copias |
