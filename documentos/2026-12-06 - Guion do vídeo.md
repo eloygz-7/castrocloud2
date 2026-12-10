@@ -113,8 +113,10 @@ servizos).
 
 - OPNsense: as interfaces das VLANs e as regras (o IaaS non chega aos
   servizos internos).
-- Copias diarias en tres nodos con PBS; `probar-restauracion.sh` restaura unha
-  copia e comproba que arranca.
+- Copia diaria ao PBS de pve1, que os outros PBS sincronizan cada noite
+  (pve2 só cando se amplíen os seus discos: CAMBIOS-PENDENTES); se o clúster
+  estaba apagado ás 02:00, a copia faise ao arrancar. `probar-restauracion.sh`
+  restaura unha copia e comproba que arranca.
 - Zabbix: os catro servidores en verde e un gráfico.
 
 ### 9. Plan de empresa (10:30-11:30) · B
