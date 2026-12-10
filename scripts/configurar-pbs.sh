@@ -81,8 +81,11 @@ proxmox-backup-manager verify-job list --output-format json | grep -q '"id":"ver
 proxmox-backup-manager user list --output-format json | grep -q "\"userid\":\"$USUARIO\"" \
     || proxmox-backup-manager user create "$USUARIO" --comment "Copias do clúster CastroCloud"
 # Os permisos efectivos dun token son os que teñen á vez o token E o seu usuario:
-# o usuario precisa un rol que inclúa os dos tokens (copias e lectura).
+# o usuario precisa os roles dos dous tokens: DatastorePowerUser (copias e
+# podas) non inclúe a lectura, así que se lle dá tamén DatastoreReader (sen el,
+# a sincronización dos secundarios falla con «403 permission check failed»).
 proxmox-backup-manager acl update "/datastore/$ALMACEN" DatastorePowerUser --auth-id "$USUARIO"
+proxmox-backup-manager acl update "/datastore/$ALMACEN" DatastoreReader --auth-id "$USUARIO"
 SEGREDO_PVE="$(token pve DatastoreBackup)"
 
 NODO="$(hostname -s)"

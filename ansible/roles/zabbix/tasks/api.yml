@@ -128,3 +128,38 @@
     body: { jsonrpc: "2.0", method: usermacro.createglobal, params: { macro: "{$LOAD_AVG_PER_CPU.MAX.WARN}", value: "{{ zabbix_carga_maxima }}", description: "Contedores LXC: a carga é a do nodo" }, id: 1 }
   when: macro_carga.json.result | length == 0
   changed_when: true
+
+# O rexistro automático garda a IP do axente só a primeira vez: se o servidor
+# cambia de IP (como ao pasar da wifi ás VLANs), Zabbix seguiría preguntando
+# na antiga. Pónselle a de inventario a cada servidor.
+- name: Buscar as IPs dos servidores en Zabbix
+  ansible.builtin.uri:
+    url: "{{ zabbix_api }}"
+    method: POST
+    body_format: json
+    headers: { Authorization: "Bearer {{ sesion.json.result }}" }
+    body:
+      jsonrpc: "2.0"
+      method: host.get
+      params: { output: [host], selectInterfaces: [interfaceid, ip, type], filter: { host: "{{ groups['servidores'] }}" } }
+      id: 1
+  register: servidores_zabbix
+
+- name: Corrixir a IP dos servidores que a teñan antiga
+  ansible.builtin.uri:
+    url: "{{ zabbix_api }}"
+    method: POST
+    body_format: json
+    headers: { Authorization: "Bearer {{ sesion.json.result }}" }
+    body:
+      jsonrpc: "2.0"
+      method: hostinterface.update
+      params: { interfaceid: "{{ item.1.interfaceid }}", ip: "{{ hostvars[item.0.host].ansible_host }}", dns: "", useip: 1 }
+      id: 1
+  loop: "{{ servidores_zabbix.json.result | subelements('interfaces') }}"
+  loop_control:
+    label: "{{ item.0.host }}: {{ item.1.ip }} -> {{ hostvars[item.0.host].ansible_host }}"
+  when: item.1.type == "1" and item.1.ip != hostvars[item.0.host].ansible_host
+  register: ip_corrixida
+  failed_when: ip_corrixida.json.error is defined
+  changed_when: true

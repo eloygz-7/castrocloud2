@@ -35,5 +35,8 @@ resource "proxmox_backup_job" "diaria" {
   compress       = "zstd"
   enabled        = true
   notes_template = "{{guestname}} ({{node}})"
-  comment        = "Copia diaria de todo o clúster ao PBS de ${var.pbs_principal} (Terraform)"
+  # O clúster de laboratorio adoita estar apagado ás 02:00: a copia que non se
+  # fixo lánzase ao arrancar
+  repeat_missed = true
+  comment       = "Copia diaria de todo o clúster ao PBS de ${var.pbs_principal} (Terraform)"
 }

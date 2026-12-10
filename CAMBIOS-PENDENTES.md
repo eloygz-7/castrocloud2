@@ -159,3 +159,22 @@ o router apunta a ela e non hai que tocalo nunca máis.
 - Ollo: se o cortalumes de Proxmox estivese activado, hai que permitir VRRP
   (protocolo 112) entre os nodos. Mentres pve1 estea caído, pve2 segue sen
   troncal (o túnel VXLAN sae de pve1): é outro cambio.
+
+## 2026-12-10 · Discos de copias de pve2 (1 GB) demasiado pequenos
+
+- Commit: ningún (só operación).
+- Problema: o PBS de pve2 ten un RAID-Z1 de tres discos de 1 GB (1,8 GB útiles),
+  dos tempos do PC vello; as copias do clúster xa ocupan 4 GB, así que a
+  sincronización encheríao. pve1 e pve3 teñen uns 190 GB.
+- Corte: ningún nos servizos (ct-zabbix pasa a outro nodo mentres pve2 está apagado).
+- Aplicar:
+  1. Apagar pve2 (`ssh root@192.168.0.212 poweroff`).
+  2. No PC con Windows, en PowerShell, ampliar os tres discos (por exemplo a
+     64 GB cada un; mirar antes o espazo libre):
+     `cd "$env:USERPROFILE\VirtualBox VMs\pve2"` e, para cada un,
+     `& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" modifymedium disk pve2-pbs1.vdi --resize 65536`
+     (o mesmo con `pve2-pbs2.vdi` e `pve2-pbs3.vdi`; comprobar os nomes con `dir *.vdi`).
+  3. Arrancar pve2 e, nel: `zpool set autoexpand=on copias` e
+     `for d in $(zpool list -vHP copias | awk '/VBOX_HARDDISK/{print $1}'); do zpool online -e copias $d; done`
+     (os discos aparecen co seu id, `ata-VBOX_HARDDISK_…`); comprobar con `zpool list copias`.
+  4. Sincronizar: `proxmox-backup-manager sync-job run desde-principal`.
