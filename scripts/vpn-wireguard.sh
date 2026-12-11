@@ -15,20 +15,25 @@
 #
 # Execútase no equipo de Eloy, unha vez, desde a carpeta do proxecto:
 #   sudo ENDPOINT=<IP pública ou dominio da casa> ./scripts/vpn-wireguard.sh
-# Despois, no router: reenviar o porto UDP 51820 a este equipo.
+# Despois, no router: reenviar un porto UDP público ao 51820 deste equipo. Se
+# o porto público non é o 51820, indicalo con PORTO_PUBLICO=..., que é o que
+# vai no ficheiro de Yara.
 # O ficheiro para Yara queda en vpn/yara.conf (fóra de git): pasarllo por
 # privado. Ela impórtao na aplicación oficial de WireGuard.
 #
 # Para retirala:  sudo ./scripts/vpn-wireguard.sh --quitar
 #
-# Opcións: PORTO (51820), REDE_VPN (10.99.100), INTERFACE (castrocloud).
+# Opcións: PORTO (51820), PORTO_PUBLICO (o mesmo), REDE_VPN (10.99.100),
+# INTERFACE (castrocloud).
 
 set -euo pipefail
+umask 077   # as claves nunca quedan lexibles por outros usuarios
 
 PORTO="${PORTO:-51820}"
 REDE_VPN="${REDE_VPN:-10.99.100}"
 INTERFACE="${INTERFACE:-castrocloud}"
 ENDPOINT="${ENDPOINT:-IP_PUBLICA_DA_CASA}"
+PORTO_PUBLICO="${PORTO_PUBLICO:-$PORTO}"
 # Redes ás que Yara chega pola VPN. Os nodos van un a un (/32) para non
 # chocar coa rede da casa de Yara, que adoita ser tamén 192.168.0.0/24.
 DESTINOS="192.168.0.211/32, 192.168.0.212/32, 192.168.0.213/32, 192.168.56.0/24, 10.10.0.0/16"
@@ -86,7 +91,8 @@ sysctl -q -p /etc/sysctl.d/90-castrocloud-vpn.conf
 
 # Cortalumes do equipo (ufw): abrir o porto da VPN e deixar pasar o tráfico
 # que entra por ela
-if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
+# (LC_ALL=C: en galego ou castelán ufw di «Estado: activo»)
+if command -v ufw >/dev/null && LC_ALL=C ufw status | grep -q "Status: active"; then
     info "ufw: porto $PORTO/udp e reenvío desde $INTERFACE"
     ufw allow "$PORTO/udp" comment "CastroCloud VPN" >/dev/null
     ufw route allow in on "$INTERFACE" comment "CastroCloud VPN" >/dev/null
@@ -104,7 +110,7 @@ Address = $REDE_VPN.2/32
 
 [Peer]
 PublicKey = $(cat "$DIR/servidor.pub")
-Endpoint = $ENDPOINT:$PORTO
+Endpoint = $ENDPOINT:$PORTO_PUBLICO
 AllowedIPs = $DESTINOS
 PersistentKeepalive = 25
 FIN
@@ -114,5 +120,5 @@ chmod 600 "$DIR/yara.conf"
 [[ "$ENDPOINT" == IP_PUBLICA_DA_CASA ]] && \
     echo "AVISO: falta a IP pública: cambia IP_PUBLICA_DA_CASA en $DIR/yara.conf"
 echo
-echo "Falta, a man: no router, reenviar o porto UDP $PORTO a este equipo."
+echo "Falta, a man: no router, porto UDP $PORTO_PUBLICO (público) cara a este equipo, porto $PORTO."
 wg show "$INTERFACE"

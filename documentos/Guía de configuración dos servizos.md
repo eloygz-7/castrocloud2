@@ -34,9 +34,10 @@ Convencións:
 
 1. **VPN no seu equipo** (desde a carpeta do proxecto):
    ```bash
-   sudo ENDPOINT=<IP pública ou dominio da casa> ./scripts/vpn-wireguard.sh
+   sudo ENDPOINT=<IP pública ou dominio da casa> PORTO_PUBLICO=<porto do router> ./scripts/vpn-wireguard.sh
    ```
-2. **Router:** reenviar o porto **UDP 51820** ao equipo de Eloy (192.168.0.69).
+2. **Router:** reenviar o porto UDP público (o de `PORTO_PUBLICO`) ao porto
+   **51820** do equipo de Eloy (192.168.0.69).
 3. **Usuario de Yara en Proxmox** (en pve1, `ssh root@192.168.0.211`):
    ```bash
    pveum user add yara@pve --comment "Yara"
