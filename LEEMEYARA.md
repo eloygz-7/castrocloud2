@@ -308,7 +308,7 @@ El PC de Eloy llega a las VLANs con la ruta fija `10.10.0.0/16 via
 | Tarjetas de VirtualBox en caliente | `controlvm nicN` puede dejar la tarjeta sin tráfico: cambiarlas con la MV apagada |
 | VLANs a pve2 por el cable | El Realtek de Windows quita la etiqueta al recibir: túnel VXLAN desde pve1 |
 | Virtualización anidada en Windows | Además de `bcdedit`, quitar VBS (`VirtualizationBasedSecurityStatus` = 0) |
-| Apagar el clúster | El último nodo en quedarse solo se reinicia (vigilante de la HA): `ceph osd set noout` y apagar los tres a la vez |
+| Apagar el clúster | El último nodo en quedarse solo se reinicia (vigilante de la HA), y pve1 tarda más porque apaga OPNsense: `ceph osd set noout`, apagar **primero pve1** y esperar a que esté apagado, y después pve2 y pve3 a la vez |
 | Plantillas en pve2 | Su wifi va a 30 KB/s: copiarlas desde pve1 por el cable |
 | Recrear contenedores con HA | Reemplazar a la vez contenedor, `proxmox_haresource` y `proxmox_harule` (`-replace`), o Proxmox no deja borrarlos |
 | Contenedores recreados sin red | OPNsense guarda la MAC vieja en la ARP: un `ping` desde el contenedor a su pasarela la refresca |
