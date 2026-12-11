@@ -48,10 +48,10 @@ variable "contedores" {
     nucleos = number
   }))
   default = {
-    ct-nextcloud = { nodo = "pve1", vm_id = 211, vlan = "servizos", ip = "10.10.10.11", ram = 1536, disco = 10, nucleos = 2 } # Nextcloud e o seu MySQL
-    ct-web       = { nodo = "pve3", vm_id = 212, vlan = "servizos", ip = "10.10.10.12", ram = 512, disco = 8, nucleos = 1 }   # WordPress con Nginx e MySQL
-    ct-servizos  = { nodo = "pve3", vm_id = 213, vlan = "servizos", ip = "10.10.10.13", ram = 512, disco = 3, nucleos = 1 }   # lldap e Bind9
-    ct-zabbix    = { nodo = "pve3", vm_id = 214, vlan = "xestion", ip = "10.10.20.11", ram = 1024, disco = 6, nucleos = 1 }   # Zabbix e o seu MySQL
+    ct-nextcloud = { nodo = "pve1", vm_id = 211, vlan = "servizos", ip = "10.10.10.11", ram = 1536, disco = 10, nucleos = 2 } # Nginx, PHP e MariaDB para Nextcloud
+    ct-web       = { nodo = "pve3", vm_id = 212, vlan = "servizos", ip = "10.10.10.12", ram = 512, disco = 8, nucleos = 1 }   # Nginx, PHP e MariaDB para WordPress
+    ct-servizos  = { nodo = "pve3", vm_id = 213, vlan = "servizos", ip = "10.10.10.13", ram = 512, disco = 3, nucleos = 1 }   # OpenLDAP, LDAP Account Manager e Bind9
+    ct-zabbix    = { nodo = "pve3", vm_id = 214, vlan = "xestion", ip = "10.10.20.11", ram = 1024, disco = 6, nucleos = 1 }   # Zabbix (servidor e web) e MariaDB
   }
 }
 
@@ -84,12 +84,6 @@ variable "dns" {
   description = "Servidores DNS dos contedores"
   type        = list(string)
   default     = ["1.1.1.1", "9.9.9.9"]
-}
-
-variable "disco_zfs" {
-  description = "Disco de cada nodo para o pool ZFS «datos» (o segundo disco da MV, baleiro). Desde Ceph xa non garda os servidores"
-  type        = string
-  default     = "/dev/sdb"
 }
 
 # --- Ceph: almacenamento compartido entre os tres nodos (ceph.tf e scripts/configurar-ceph.sh) ---
@@ -157,7 +151,7 @@ variable "copia_hora" {
 }
 
 variable "plantilla_lxc" {
-  description = "Plantilla oficial de Proxmox para os contedores LXC (Debian 13: Docker e Ansible funcionan sen axustes)"
+  description = "Plantilla oficial de Proxmox para os contedores LXC (Debian 13: os paquetes dos servizos están nos seus repositorios)"
   type = object({
     url    = string
     sha512 = string
@@ -199,7 +193,7 @@ variable "vlans" {
     rede = string
   }))
   default = {
-    servizos = { id = 10, rede = "10.10.10" } # Nextcloud, web, lldap e DNS
+    servizos = { id = 10, rede = "10.10.10" } # Nextcloud, web, LDAP e DNS
     xestion  = { id = 20, rede = "10.10.20" } # Zabbix
     iaas     = { id = 30, rede = "10.10.30" } # Servidores dos clientes, illados
   }

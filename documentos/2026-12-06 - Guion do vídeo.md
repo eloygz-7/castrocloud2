@@ -7,16 +7,19 @@ Duración prevista: **12 minutos** (o centro pide de 5 a 15). Dúas voces: **A**
 
 - Clúster acendido e san: `ceph -s` en HEALTH_OK, `pvecm status` con 3 votos,
   `ha-manager status` sen erros. Se estaba apagado, `ceph osd unset noout`.
+- Todos os servizos configurados por Yara (`Guía de configuración dos
+  servizos.md`, comprobación final do apartado 10).
 - Ter abertos de antemán, cada un na súa lapela: a web de Proxmox (pve1),
-  Nextcloud, a web de CastroCloud, Zabbix e OPNsense; e unha terminal con SSH
-  a pve1. Zoom do navegador e da terminal ao 125-150 %.
-- Crear antes un cliente de proba para a demo (por exemplo `despacho-demo`,
-  plan básico, cun usuario sen correo) e iniciar sesión unha vez con el en
-  Nextcloud, para que a gravación non dependa diso.
-- **Non poden saír na pantalla:** contrasinais (nin o CSV de `altas/`, nin os
-  ficheiros de `ansible/segredos/` ou `terraform.tfvars`), a IP pública da
-  casa, a configuración do router nin correos de persoas. Revisar a gravación
-  antes de subila.
+  LDAP Account Manager (LAM), Nextcloud, a web de CastroCloud, Zabbix e
+  OPNsense; e unha terminal con SSH a pve1. Zoom do navegador e da terminal ao
+  125-150 %.
+- Ter creado en LAM un cliente de proba (grupo `cliente-despacho-demo` co
+  usuario `persoa1`) e iniciar sesión unha vez con el en Nextcloud, para que a
+  gravación non dependa diso.
+- **Non poden saír na pantalla:** contrasinais (nin o xestor de contrasinais,
+  nin `terraform.tfvars`, nin a carpeta `vpn/`), a IP pública da casa, a
+  configuración do router nin correos de persoas. Revisar a gravación antes de
+  subila.
 - Gravar con OBS: pantalla completa e micrófono; mellor por escenas, unha por
   apartado, e unilas despois.
 
@@ -56,19 +59,23 @@ servizos).
 - A rede: VLAN 10 (servizos), 20 (xestión) e 30 (IaaS), separadas pola devasa
   OPNsense.
 - O cable entre os dous ordenadores leva Ceph e, por un túnel VXLAN, as VLANs.
-- Os catro servidores: Nextcloud, web, servizos (DNS e LDAP) e Zabbix, en
-  contedores con Docker.
+- Os catro servidores: Nextcloud, web, servizos (DNS e directorio LDAP) e
+  Zabbix, en contedores LXC con Debian 13; os programas son paquetes de
+  Debian, sen Docker.
 
 ### 4. Infraestrutura como código (3:45-5:00) · A
 
-**Pantalla:** o repositorio en VS Code: `terraform/`, `ansible/` e `scripts/`.
+**Pantalla:** o repositorio en VS Code: `terraform/`, `ansible/` e a guía de
+configuración.
 
-> Nada se fixo a man: Terraform crea os contedores, as redes e a alta
-> dispoñibilidade en Proxmox; Ansible instala e configura os servizos; e os
-> scripts de Bash fan as tarefas do día a día.
+> O despregamento vai en tres pasos: Terraform crea en Proxmox os
+> contedores, as redes, a alta dispoñibilidade e as copias; Ansible instala
+> en cada contedor os paquetes de Debian que necesita; e cada servizo
+> configúrase a man seguindo unha guía, como faría un administrador.
 
-- Ensinar `terraform/` (un recurso de contedor) e `ansible/sitio.yml` (os
-  roles).
+- Ensinar `terraform/variables.tf` (unha liña por contedor) e
+  `ansible/host_vars/ct-nextcloud.yml` (a lista de paquetes).
+- Ensinar por riba `documentos/Guía de configuración dos servizos.md`.
 - Na terminal: `terraform plan` → «No changes». A infraestrutura real coincide
   co código.
 
@@ -82,16 +89,18 @@ servizos).
 
 ### 6. O servizo para o cliente (6:00-8:00) · B
 
-**Pantalla:** terminal e despois Nextcloud.
+**Pantalla:** LAM e despois Nextcloud.
 
-1. Alta dun cliente nun só comando (mostrar só a saída, **non o CSV**):
-   `./scripts/alta-cliente.sh despacho-demo2 basico persoa1`
-   > En segundos crea o grupo e a persoa no directorio LDAP e, en Nextcloud,
-   > a cota do plan e a carpeta común do despacho.
-2. Nextcloud co usuario de proba: subir un ficheiro á carpeta do despacho e
-   compartilo cunha ligazón.
-3. A web de CastroCloud (WordPress) e a entrada do Gantt no blog.
-4. IaaS (opcional, se dá tempo): mostrar en Proxmox un servidor da VLAN 30
+1. Alta dun cliente en LAM: un grupo novo `cliente-despacho-demo2` e un
+   usuario `persoa2` nese grupo (**sen ensinar o contrasinal**).
+   > O directorio LDAP garda unha soa conta por persoa, e todos os servizos a
+   > usan.
+2. En Nextcloud, como administrador: `persoa2` xa aparece, porque vén do
+   LDAP. Poñerlle a cota do plan básico (50 GB).
+3. Nextcloud co usuario de proba `persoa1`: subir un ficheiro e compartilo
+   cunha ligazón.
+4. A web de CastroCloud (WordPress) e a entrada do Gantt no blog.
+5. IaaS (opcional, se dá tempo): mostrar en Proxmox un servidor da VLAN 30
    creado con `crear-servidor-iaas.sh`.
 
 ### 7. Proba de alta dispoñibilidade (8:00-9:30) · A
@@ -115,8 +124,11 @@ servizos).
   servizos internos).
 - Copia diaria ao PBS de pve1, que os outros PBS sincronizan cada noite
   (pve2 só cando se amplíen os seus discos: CAMBIOS-PENDENTES); se o clúster
-  estaba apagado ás 02:00, a copia faise ao arrancar. `probar-restauracion.sh`
-  restaura unha copia e comproba que arranca.
+  estaba apagado ás 02:00, a copia faise ao arrancar.
+- Restaurar desde a web de Proxmox: no PBS, abrir unha copia de ct-web con
+  **File Restore** e navegar polos seus ficheiros. Para o servidor enteiro,
+  **Restore** cun ID novo (por exemplo, 999), sen tocar o orixinal (mellor
+  gravalo antes, porque tarda uns minutos).
 - Zabbix: os catro servidores en verde e un gráfico.
 
 ### 9. Plan de empresa (10:30-11:30) · B

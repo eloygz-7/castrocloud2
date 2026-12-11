@@ -26,8 +26,11 @@ id_*
 ansible/inventario.ini
 ansible/segredos/
 
-# Contrasinais iniciais dos clientes (alta-cliente.sh)
+# Contrasinais iniciais dos clientes (do antigo alta-cliente.sh)
 altas/
+
+# VPN: claves e ficheiro de conexión de Yara (scripts/vpn-wireguard.sh)
+vpn/
 
 # Python compilado
 __pycache__/

@@ -1,0 +1,14 @@
+# ct-web: servidor web, PHP para WordPress e MariaDB.
+# WordPress descárgao Yara (guía, apartado WordPress).
+paquetes:
+  - nginx
+  - mariadb-server
+  - php-fpm
+  - php-mysql
+  - php-gd
+  - php-curl
+  - php-mbstring
+  - php-intl
+  - php-zip
+  - php-xml
+  - php-imagick

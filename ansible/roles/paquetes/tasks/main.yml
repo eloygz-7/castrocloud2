@@ -1,0 +1,18 @@
+# Paquetes do servizo de cada servidor (lista en host_vars/<servidor>.yml).
+# Só se instalan: a configuración queda a de fábrica.
+
+# OpenLDAP: o paquete pregunta o dominio e o contrasinal ao instalarse. Para
+# deixalo sen configurar (Yara faino con «dpkg-reconfigure slapd»), resposta
+# previa: non crear a base de datos
+- name: OpenLDAP instálase sen configurar
+  ansible.builtin.debconf:
+    name: slapd
+    question: slapd/no_configuration
+    value: "true"
+    vtype: boolean
+  when: "'slapd' in paquetes"
+
+- name: Paquetes do servizo
+  ansible.builtin.apt:
+    name: "{{ paquetes }}"
+    install_recommends: false

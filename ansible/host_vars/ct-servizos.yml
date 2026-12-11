@@ -1,0 +1,7 @@
+# ct-servizos: directorio de usuarios (OpenLDAP), a súa web de xestión
+# (LDAP Account Manager, que trae Apache) e o DNS interno (Bind9).
+paquetes:
+  - slapd
+  - ldap-utils
+  - ldap-account-manager
+  - bind9

@@ -1,5 +1,6 @@
 # Servidores dos servizos: contedores LXC con Debian 13 nos que Ansible
-# instalará Docker e despregará Nextcloud, WordPress, lldap, Bind9 e Zabbix.
+# instala, con apt, os paquetes de Nextcloud, WordPress, OpenLDAP, LDAP Account
+# Manager, Bind9 e Zabbix, sen configurar (configúraos Yara: documentos/).
 # Van en local.servizos: pve1 e pve3 (e pve2 con var.pve2_servizos = true).
 
 # 1. Descargar a plantilla de Debian en cada nodo de servizos.
@@ -34,8 +35,8 @@ resource "proxmox_virtual_environment_container" "servizo" {
 
   unprivileged  = true
   start_on_boot = true
-  # Docker dentro dun contedor sen privilexios: abonda con nesting.
-  # (keyctl só o pode activar root@pam, non un token da API)
+  # O systemd de Debian 13 precisa nesting nos contedores sen privilexios
+  # (Proxmox actívao por defecto nos contedores novos)
   features {
     nesting = true
   }

@@ -1,17 +1,20 @@
-# CastroCloud · Playbook principal: deixa listos os catro servidores dos servizos.
+# CastroCloud · Playbook principal: instala os paquetes de cada servidor.
 #
-# Terraform crea os servidores (contedores LXC con Debian 13) e Ansible
-# configúraos por dentro: Docker, o axente de Zabbix e cada servizo en Docker Compose.
+# Proxmox → Terraform (crea os contedores LXC con Debian 13) → Ansible (instala
+# os paquetes con apt) → servizos. Ansible NON configura ningún servizo: todos
+# quedan coa configuración que trae o paquete, e configúraos Yara seguindo
+# documentos/Guía de configuración dos servizos.md.
 #
-# Uso, desde codigo/ansible no equipo de Eloy:
+# Que paquetes leva cada servidor: host_vars/<servidor>.yml.
+#
+# Uso, desde ansible/ no equipo de Eloy:
 #   terraform -chdir=../terraform output -raw inventario_ansible > inventario.ini
 #   ansible-galaxy collection install -r requisitos.yml
 #   ansible-playbook sitio.yml
 #
-# Pódese repetir cantas veces se queira: só cambia o que non estea xa ben.
-# Os contrasinais xéranse sós a primeira vez en segredos/ (non se sube a git).
+# Pódese repetir cantas veces se queira: só instala o que falte.
 
-- name: Base común en todos os servidores
+- name: Paquetes de cada servidor
   hosts: servidores
   gather_facts: false
   pre_tasks:
@@ -22,33 +25,4 @@
       ansible.builtin.setup:
   roles:
     - comun
-
-- name: Directorio de usuarios (lldap) e DNS interno (Bind9)
-  hosts: ct-servizos
-  roles:
-    - servizos
-
-- name: Nextcloud con MySQL e usuarios do LDAP
-  hosts: ct-nextcloud
-  roles:
-    - nextcloud
-
-- name: WordPress con Nginx e MySQL (web e blog do proxecto)
-  hosts: ct-web
-  roles:
-    - wordpress
-
-- name: Zabbix con MySQL e rexistro automático dos servidores
-  hosts: ct-zabbix
-  roles:
-    - zabbix
-
-- name: Copia diaria das bases de datos MySQL
-  hosts: ct-nextcloud:ct-web:ct-zabbix
-  roles:
-    - copias_mysql
-
-- name: Informe diario en Python cos datos de Zabbix
-  hosts: ct-zabbix
-  roles:
-    - informe
+    - paquetes

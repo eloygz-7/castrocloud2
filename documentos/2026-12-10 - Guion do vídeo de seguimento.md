@@ -4,8 +4,9 @@ Resumo do estado e de como está montado. **4-5 minutos**, unha voz, en
 directo sobre o clúster.
 
 **Antes:** clúster acendido e san; abertos a web de Proxmox, VS Code co
-repositorio, unha terminal en ct-nextcloud e Nextcloud co usuario `persoa1`.
-Que non saian contrasinais, o CSV de `altas/`, os `.env` nin a IP pública.
+repositorio, unha terminal en ct-nextcloud, LAM e Nextcloud co usuario
+`persoa1`. Que non saian contrasinais, `terraform.tfvars`, a carpeta `vpn/`
+nin a IP pública.
 
 ## 1. O clúster (0:00-0:45) · web de Proxmox
 
@@ -19,35 +20,41 @@ Que non saian contrasinais, o CSV de `altas/`, os `.env` nin a IP pública.
 ## 2. Os contedores (0:45-2:00) · web de Proxmox e terminal
 
 > Cada servizo é un contedor LXC con Debian 13, sen privilexios, e dentro os
-> programas van en Docker Compose.
+> programas son paquetes de Debian, sen Docker.
 
-- ct-nextcloud: Nextcloud e MySQL · ct-web: WordPress e MySQL ·
-  ct-servizos: lldap (usuarios) e Bind9 (DNS) · ct-zabbix: Zabbix e MySQL.
-- Terminal en ct-nextcloud: `cd /opt/castrocloud/nextcloud && docker compose ps`
-  → catro servizos: base de datos, Nextcloud, Nginx e cron.
+- ct-nextcloud: Nginx, PHP e MariaDB para Nextcloud · ct-web: o mesmo para
+  WordPress · ct-servizos: OpenLDAP e LDAP Account Manager (usuarios) e Bind9
+  (DNS) · ct-zabbix: Zabbix 7.0, Nginx, PHP e MariaDB.
+- Terminal en ct-nextcloud: `systemctl status nginx php8.4-fpm mariadb --no-pager`
+  → os tres servizos activos.
 
-> LXC gasta moita menos memoria ca unha máquina virtual, e Docker separa cada
-> programa con versións fixas.
+> LXC gasta moita menos memoria ca unha máquina virtual, e os paquetes de
+> Debian actualízanse co sistema.
 
 ## 3. O despregamento (2:00-3:15) · VS Code
 
-> Todo está no repositorio, en tres pasos:
+> Proxmox, Terraform, Ansible e os servizos, en tres pasos:
 
 1. **Terraform** crea en Proxmox os contedores, as VLANs, OPNsense, a alta
    dispoñibilidade e as copias. Ensinar `terraform/variables.tf`: unha liña
    por contedor (nodo, IP, VLAN, RAM e disco).
-2. **Ansible** entra en cada contedor, instala Docker, pon o `compose.yml` de
-   cada servizo, xera os contrasinais e arráncao. Ensinar `ansible/sitio.yml`.
-3. **Scripts de Bash** para o día a día, como dar de alta un cliente.
+2. **Ansible** só instala con apt os paquetes de cada contedor, sen
+   configuralos. Ensinar `ansible/host_vars/ct-servizos.yml`: a lista de
+   paquetes.
+3. **A configuración dos servizos** faina Yara a man, entrando pola VPN e
+   seguindo a guía (`documentos/Guía de configuración dos servizos.md`).
 
-## 4. Funcionando (3:15-4:15) · Nextcloud e Zabbix
+## 4. Funcionando (3:15-4:15) · LAM, Nextcloud e Zabbix
 
-- Nextcloud con `persoa1`, un usuario do LDAP creado con `alta-cliente.sh`,
-  e a carpeta común do seu despacho.
+Se Yara aínda non rematou a guía, ensinar o que xa estea configurado e, do
+resto, a páxina de fábrica (p. ex. a de benvida de Nginx en `http://10.10.10.11`).
+
+- LAM: o usuario `persoa1` no grupo `cliente-despacho-demo`.
+- Nextcloud: entrar con `persoa1` e o seu contrasinal do LDAP.
 - Zabbix: os catro servidores en verde.
 
 ## 5. Peche (4:15-4:45)
 
-> Os servizos, as VLANs, Ceph, a alta dispoñibilidade e as copias funcionan.
-> Falta ampliar os discos de copias de pve2, a IP flotante da web e o vídeo
-> final.
+> Ceph, a alta dispoñibilidade, as copias e o despregamento sen Docker
+> funcionan, e os servizos configúranse coa guía. Falta ampliar os discos de
+> copias de pve2, a IP flotante da web e o vídeo final.

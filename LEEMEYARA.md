@@ -27,11 +27,16 @@ Lee entera esta guía antes del primer cambio.
   correos de personas en el repositorio, el Word, el blog o el vídeo.
 - **Restricciones del proyecto (ciclo ASIR):** no se desarrolla ninguna
   aplicación; solo se instalan, configuran, integran y protegen programas
-  existentes. Todo el software es gratuito. Python, poco: hay un único script
-  (`scripts/informe-zabbix.py`). Se prefieren servicios conocidos.
-- **Requisitos del profesor:** Docker, scripts en Bash, hipervisor de tipo 1
-  (Proxmox VE), Terraform (sustituyó a Vagrant), diagrama de Gantt en el blog
-  de WordPress. Sin correo electrónico (se quitó en la tutoría de noviembre).
+  existentes. Todo el software es gratuito. Sin Python propio. Se prefieren
+  servicios conocidos y paquetes de Debian.
+- **Requisitos del profesor:** scripts en Bash, hipervisor de tipo 1 (Proxmox
+  VE), Terraform (sustituyó a Vagrant), diagrama de Gantt en el blog de
+  WordPress. Sin correo electrónico (se quitó en la tutoría de noviembre).
+- **Desde el 2026-12-11 (tutoría):** estructura Proxmox → Terraform → Ansible →
+  servicios, **sin Docker**. Ansible solo instala paquetes con apt; **los
+  servicios los configura Yara** a mano siguiendo
+  `documentos/Guía de configuración dos servizos.md`, entrando por la VPN del
+  PC de Eloy. No automatices su configuración: es trabajo de Yara.
 
 ---
 
@@ -75,18 +80,19 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; mismo cable): pve1 .11, pve2 .12, pve3 
   le llega por un **túnel VXLAN desde pve1** (`troncal-vxlan.sh`,
   `var.tunel_troncal`), porque el Realtek de Windows quita las etiquetas de
   VLAN. Si cae pve1, pve2 se queda sin troncal.
-- **Servidores:** contenedores **LXC Debian 13** creados con Terraform; dentro,
-  cada servicio en **Docker Compose** en `/opt/castrocloud/<servizo>/`.
+- **Servidores:** contenedores **LXC Debian 13** creados con Terraform
+  (recreados limpios el 2026-12-11); dentro, paquetes de Debian instalados por
+  Ansible **sin configurar**.
 
-| Servidor | IP antigua (wifi) | IP actual (VLAN) | Docker |
-|---|---|---|---|
-| ct-nextcloud | 192.168.0.231 | 10.10.10.11 (VLAN 10) | Nginx, Nextcloud 32-fpm, cron, MySQL 8.4 |
-| ct-web | 192.168.0.232 | 10.10.10.12 (VLAN 10) | Nginx (80 y 443), WordPress php8.3-fpm, MySQL, WP-CLI |
-| ct-servizos | 192.168.0.233 | 10.10.10.13 (VLAN 10) | lldap (17170 web, 3890 LDAP), Bind9 (53) |
-| ct-zabbix | 192.168.0.234 | 10.10.20.11 (VLAN 20) | Zabbix 7.0 server y web, MySQL |
+| Servidor | IP (VLAN) | Paquetes (apt, configuración de fábrica) |
+|---|---|---|
+| ct-nextcloud | 10.10.10.11 (VLAN 10) | Nginx, PHP 8.4-FPM con extensiones de Nextcloud, MariaDB |
+| ct-web | 10.10.10.12 (VLAN 10) | Nginx, PHP 8.4-FPM, MariaDB |
+| ct-servizos | 10.10.10.13 (VLAN 10) | OpenLDAP (`slapd`, instalado sin base de datos), LDAP Account Manager (Apache), Bind9 |
+| ct-zabbix | 10.10.20.11 (VLAN 20) | Zabbix 7.0 de Debian (servidor y web), Nginx, PHP 8.4-FPM, MariaDB |
+| Los 4 | — | `zabbix-agent2` de fábrica, `curl`, `unzip`, `nano`, `dnsutils` |
 
-- **Los servidores están en las VLANs desde el 2026-12-03** (apartado 6). Las
-  IP de la wifi ya no existen.
+- Nextcloud y WordPress los descarga Yara (no tienen paquete adecuado).
 - **NAT en los nodos:** la wifi no deja pasar MAC anidadas, así que el tráfico
   sale por el nodo (`scripts/configurar-nat.sh`). Solo cubre `10.99.0.0/30`
   (salida de OPNsense); los servidores salen por OPNsense.
@@ -94,7 +100,7 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; mismo cable): pve1 .11, pve2 .12, pve3 
   puerto SATA 6), 3 monitores, gestores en los tres nodos, pool `ceph-datos`
   (size 3, min_size 2) como almacenamiento RBD; gestores en los tres nodos
   y lecturas en los tres OSD desde el 2026-12-06. Sustituye a la
-  replicación ZFS: el pool ZFS `datos` queda libre (pruebas de restauración).
+  replicación ZFS; el pool ZFS `datos` se quitó el 2026-12-11 (todo en Ceph).
   Los 4 contenedores y OPNsense ya tienen el disco en `ceph-datos`. Los discos
   de Ceph de pve1 y pve3 están en el NVMe (`~/VirtualBox VMs/pveN/`), no en el
   disco USB: allí iban a 1 MB/s. El de pve2 se agrandó a 40 GB; los de pve1 y
@@ -102,10 +108,15 @@ Red de Ceph 10.30.0.0/24 (vmbr3, enp0s9; mismo cable): pve1 .11, pve2 .12, pve3 
 - **Cable de Ceph:** si `cat /sys/class/net/eno1/speed` no da `1000`, Ceph va
   a 1 MB/s: revisar el cable (ya negoció 10 Mb/s una vez).
 - **HA y copias:** HA con reglas de afinidad estrictas (una por nodo, los
-  tres nodos) sobre Ceph; PBS en los 3 nodos (02:00 copia, 03:30 sincronización, RAID-Z1);
-  `copia-mysql.sh` a las 01:30; informe de Zabbix a las 07:00.
+  tres nodos) sobre Ceph; PBS en los 3 nodos (02:00 copia con `repeat_missed`,
+  03:30 sincronización, ZFS RAID-Z1 en discos propios, fuera de Ceph a propósito).
 - **Web publicada:** router (puerto público 58843) → pve1:8443 → OPNsense (10.99.0.2:8443, Destination NAT) → ct-web:443
-  (`scripts/publicar-web.sh`). Cuentas de WordPress: `admin` y `yara` (editora).
+  (`scripts/publicar-web.sh`). Desde el reset de OPNsense (2026-12-11) falta el
+  Destination NAT, que lo pone Yara (guía, 8.1).
+- **VPN de Yara:** WireGuard en el PC de Eloy (`scripts/vpn-wireguard.sh`,
+  UDP 51820, red 10.99.100.0/24, NAT con la IP del PC). Llega a los nodos, a la
+  LAN de OPNsense y a las VLANs. Claves y `yara.conf` en `vpn/` (fuera de git).
+- **OPNsense:** reseteado a fábrica el 2026-12-11; lo configura Yara (guía, 3).
 
 ---
 
@@ -125,7 +136,7 @@ Proveedor **bpg/proxmox 0.121** (`versions.tf`, `.terraform.lock.hcl`). Terrafor
 | `variables.tf` | Todo lo configurable: `contedores` (nodo, vm_id, vlan, ip, ram, disco, nucleos), `vlans`, `ceph`, `opnsense`, `pbs`, `plantilla_lxc`… |
 | `main.tf` | Plantilla LXC y los 4 contenedores (`servizo`), disco en `ceph-datos`, en `vmbr1` con su VLAN y pasarela `.1` de la VLAN |
 | `ceph.tf` | Puente `vmbr3` (red de Ceph, puerto `enp0s9`) en los 3 nodos; Ceph en sí lo instala `configurar-ceph.sh` |
-| `almacenamento.tf` | `locals` (`nodos`, `servizos`), pool ZFS `datos` en los 3 nodos y almacenamiento `zfs-datos` (ya sin servidores) |
+| `almacenamento.tf` | `locals` (`nodos`, `servizos`, `contedores`); ya sin ZFS |
 | `alta-disponibilidade.tf` | Recursos de HA y reglas `preferir-pveN` (incluye OPNsense); sin replicación |
 | `copias.tf` | Los PBS como almacenamiento del clúster y la tarea `copia-diaria` |
 | `rede.tf` | Puentes `vmbr1` (troncal con VLANs, puerto `enp0s8`) y `vmbr2` (10.99.0.1/30, salida de OPNsense) |
@@ -133,54 +144,45 @@ Proveedor **bpg/proxmox 0.121** (`versions.tf`, `.terraform.lock.hcl`). Terrafor
 | `outputs.tf` | `inventario_ansible` (genera `ansible/inventario.ini`) |
 | `terraform.tfvars.example` | Plantilla de los datos secretos |
 
-### Ansible (`ansible/`): configura los servidores
+### Ansible (`ansible/`): instala los paquetes
 
-- `sitio.yml`: un play por servidor. `group_vars/all.yml`: dominio
-  `castrocloud.lan`, `redes_internas`, versiones fijas de las imágenes Docker,
-  ajustes de MySQL para poca RAM y **contraseñas con el lookup `password`**
-  (se generan la primera vez en `ansible/segredos/`, que no está en git).
-- Las IP de los servidores salen del inventario (`hostvars[...].ansible_host`):
-  `ip_servizos`, `ip_nextcloud`, `ip_web`, `ip_zabbix`.
-- Colecciones: `community.docker` y `community.general` (`requisitos.yml`).
-
-| Rol | Servidor | Puntos clave |
-|---|---|---|
-| `comun` | todos | Docker CE del repo oficial; zabbix-agent2 con `HostMetadata=castrocloud` |
-| `servizos` | ct-servizos | lldap y Bind9; `named.conf.j2` con `forward only; dnssec-validation no;` (por el doble NAT) |
-| `nextcloud` | ct-nextcloud | `occ` configura `trusted_domains` (IP y nombre) y el LDAP contra lldap |
-| `wordpress` | ct-web | WP-CLI instala en gl_ES; certificado propio con `openssl`; `nginx.conf` con dos `server` (80 y 443), `absolute_redirect off`, `limit_req` en `wp-login.php`, XML-RPC cerrado; `WORDPRESS_CONFIG_EXTRA` (WP_HOME según el host, `DISALLOW_FILE_EDIT`) |
-| `zabbix` | ct-zabbix | API: contraseña, acción de autorregistro con plantillas, host de fábrica desactivado, macro de carga |
-| `copias_mysql` | los 3 con MySQL | `copia-mysql.sh` en `/usr/local/sbin` y cron 01:30 |
-| `informe` | ct-zabbix | `informe-zabbix.py` y su `.ini`, cron 07:00 |
-
-**Patrones que hay que mantener:** idempotencia (`creates:`, `changed_when`,
-comprobar antes de crear), `no_log: true` donde haya contraseñas, `$$` para
-escapar `$` en los Compose (Docker interpola `$`), comentarios en gallego.
+- `sitio.yml`: un solo play para los 4 servidores con dos roles: `comun`
+  (zona horaria, `apt dist-upgrade`, utilidades y `zabbix-agent2`) y
+  `paquetes` (instala la lista `paquetes` de `host_vars/<servidor>.yml`; a
+  `slapd` le responde antes por debconf `slapd/no_configuration` para que quede
+  sin base de datos).
+- **No configura nada** ni genera contraseñas: los servicios quedan como los
+  deja el paquete. `ansible/segredos/` ya no se usa (queda la del Docker antiguo).
+- Colección: `community.general` (`requisitos.yml`).
+- Idempotente: la segunda ejecución da `changed=0`.
 
 ### Scripts (`scripts/`)
 
 | Script | Dónde corre | Notas |
 |---|---|---|
-| `alta-cliente.sh` | Equipo de admin | lldap por GraphQL (curl, jq), contraseña con `lldap_set_password` por SSH, Nextcloud con `occ` por SSH; CSV en `altas/` |
 | `crear-servidor-iaas.sh` | En un nodo (`ssh root@nodo 'bash -s' < script`) | Plantilla 900N desde Debian 13 cloud, clon ligado en `ceph-datos`, cloud-init; **ya en VLAN 30** (vmbr1, tag 30, IP 10.10.30.100-199) |
 | `configurar-ceph.sh` | Cada nodo (pve1, pve3, pve2, en ese orden) | `pveceph`: instala, init, mon, mgr, OSD en `/dev/sdf`; el último nodo crea el pool `ceph-datos`; idempotente |
 | `preparar-ceph-virtualbox.sh` / `.ps1` | Equipo Linux (pve1, pve3) / Windows (pve2) | Adaptador 3 en puente sobre el cable (virtio, `enp0s9`) y disco de Ceph en el puerto SATA 6 |
 | `preparar-pve2-completo.ps1` | Windows (pve2, MV apagada) | 8 GB, 4 núcleos, virtualización anidada y adaptador 2 (troncal, `enp0s8`) en puente sobre el cable, promiscuo |
 | `troncal-polo-cable.sh` | Equipo Linux (pve1 y pve3 **apagados**: en caliente VirtualBox no aplica bien el cambio) | Pasa el adaptador 2 de pve1 y pve3 de `vboxnet0` al cable, IP 192.168.56.1 del equipo en el cable con NetworkManager y `vboxnet0` a 192.168.57.1 sin DHCP; `--volver` |
 | `troncal-vxlan.sh` | pve1 y pve2 (`REMOTO=` la IP de Ceph del otro) | Túnel `vxtroncal` (VXLAN 100) en `/etc/network/interfaces`, antes del `terraform apply` que lo pone como puerto de `vmbr1` |
-| `copia-mysql.sh` | Cada servidor (cron) | Captura la salida antes de `grep -q` (por `pipefail`) |
-| `informe-zabbix.py` | ct-zabbix | Solo biblioteca estándar; claves `system.cpu.util`, `vm.memory.util`, `vfs.fs.dependent.size[/,pused]` |
 | `publicar-web.sh` | pve1 y pve3 (y pve2 con la IP flotante) | nft: DNAT de un puerto a ct-web:443, masquerade para la red local, filtro del resto |
 | `ip-flotante.sh` | Los tres nodos (**preparado, sin aplicar**: CAMBIOS-PENDENTES) | keepalived en unicast: la IP `192.168.0.210` va al nodo donde está OPNsense (MV 200); el router apuntará a ella |
 | `configurar-nat.sh` | pve1 y pve3 | Tabla nft `castrocloud_nat` y servicio systemd |
-| `alta-editora-web.sh`, `novo-contrasinal-web.sh` | Equipo de admin | WP-CLI por SSH; la contraseña solo se muestra |
-| `configurar-pbs.sh`, `probar-restauracion.sh`, `preparar-disco-externo.sh` | Nodos | Copias |
+| `configurar-pbs.sh`, `preparar-disco-externo.sh` | Nodos | Copias |
+| `vpn-wireguard.sh` | PC de Eloy (sudo, `ENDPOINT=`) | WireGuard `castrocloud`, NAT nft, reglas de `ufw`; `vpn/yara.conf` para Yara; `--quitar` |
 | `crear-nodo-proxmox.sh` / `.ps1`, `rede-laboratorio.sh` | Equipos anfitriones | Crear los nodos en VirtualBox |
 
 ### Otros
 
 - `opnsense/LEEME.md`: instalación y configuración de OPNsense (en gallego).
-- `documentos/`: el Word del proyecto y PDF de repaso (ver el apartado 7).
+- `documentos/`: el Word del proyecto y PDF de repaso (ver el apartado 7);
+  `Guía de configuración dos servizos.md` (para Yara) y `blog/` (la entrada del
+  Gantt exportada para volver a publicarla).
+- Los scripts de servicios (`alta-cliente.sh`, `copia-mysql.sh`,
+  `alta-editora-web.sh`, `novo-contrasinal-web.sh`, `informe-zabbix.py`,
+  `probar-restauracion.sh`) y los roles de Docker se borraron el 2026-12-11:
+  están en el historial de git si hacen falta.
 
 ---
 
@@ -199,13 +201,11 @@ ansible-playbook -i inventario.exemplo.ini sitio.yml --syntax-check
 # Bash y Python
 bash -n scripts/*.sh
 shellcheck scripts/*.sh            # si está instalado
-python3 -m py_compile scripts/informe-zabbix.py
 ```
 
 **Nunca** ejecutes aquí `terraform plan/apply`, `ansible-playbook` sin
 `--syntax-check` ni los scripts contra IP reales: no hay clúster y fallarán.
-Las plantillas Jinja (`*.j2`) y el `nginx.conf` revísalos a mano con cuidado:
-el `--syntax-check` no las renderiza.
+Los bloques de configuración de la guía de Yara revísalos a mano con cuidado.
 
 ---
 
@@ -234,9 +234,8 @@ el `--syntax-check` no las renderiza.
 |---|---|
 | `terraform/*.tf` | `terraform plan` (revisar que no haya destroy inesperados) y `terraform apply`; si pve2 está apagado: `-refresh=false -target=RECURSO` |
 | `ansible/**` | `ansible-playbook sitio.yml --limit SERVIDOR` |
-| Script que instala Ansible (`copia-mysql.sh`, `informe-zabbix.py`) | Volver a lanzar su rol |
 | Script que corre en un nodo | `ssh root@NODO 'bash -s' < scripts/SCRIPT.sh` (Eloy escribe la contraseña) |
-| `opnsense/LEEME.md` | Lo hace Eloy a mano en la consola o la web de OPNsense |
+| `opnsense/LEEME.md` o la guía de Yara | Lo hace Yara a mano (no se automatiza) |
 
 ---
 
@@ -250,17 +249,17 @@ el `--syntax-check` no las renderiza.
 | VLAN 30 IaaS | 10.10.30.0/24 | Servidores de clientes .100-.199, aislados |
 | Salida OPNsense | 10.99.0.0/30 | WAN .2, el nodo .1 hace NAT |
 
-**Aplicado en el clúster:** `vmbr1` y `vmbr2`, OPNsense con VLANs 10, 20 y 30
-(`vlan01-03` sobre `vtnet1`), alias y reglas; los 4 servidores en sus VLANs
-(Terraform + Ansible); NAT de los nodos solo para `10.99.0.0/30`;
-`publicar-web.sh` a `10.99.0.2:8443`. Las IP por defecto de los scripts ya son
-las buenas.
+**En el clúster:** `vmbr1` y `vmbr2`; los 4 servidores en sus VLANs
+(Terraform); NAT de los nodos solo para `10.99.0.0/30`; `publicar-web.sh` a
+`10.99.0.2:8443`. **OPNsense está de fábrica desde el 2026-12-11**: la
+configuración de antes (VLANs, alias, reglas, NAT) es la que describe
+`opnsense/LEEME.md` y la guía de Yara (apartado 3).
 
 **Web desde fuera** (2026-12-06): router → pve1:8443 → OPNsense (Destination NAT)
 → ct-web:443. Si la HA mueve OPNsense a pve3, cambiar el router a pve3.
 
-El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
-192.168.56.2` (se pierde al reiniciar).
+El PC de Eloy llega a las VLANs con la ruta fija `10.10.0.0/16 via
+192.168.56.2` (perfil `castrocloud-troncal` de NetworkManager).
 
 ---
 
@@ -294,14 +293,13 @@ El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
 |---|---|
 | Bind SERVFAIL | Con doble NAT, DNSSEC falla: `dnssec-validation no` y `forward only` |
 | Nextcloud «Trusted domain» | Añadir IP y nombre con `occ` |
-| `keyctl` con token | Solo root puede: Docker va solo con `nesting` |
-| 256 MB en ct-servizos | Docker no se instala: mínimo 512 MB |
+| `nesting` en los LXC | El systemd de Debian 13 lo necesita aunque ya no haya Docker |
 | `grep -q` con `pipefail` | Corta la tubería y da error: guardar la salida antes |
 | Nginx detrás de redirección de puertos | `absolute_redirect off`, o redirige al puerto interno |
 | `occ ldap:check-user` | No registra al usuario nuevo: usar `occ ldap:search` |
 | Group folders | El campo es `mountPoint`, no `mount_point` |
 | `__pycache__` en git | Está en `.gitignore` |
-| Terraform con pve2 apagado | Falla al leer su ZFS: `-refresh=false -target=` |
+| Terraform con pve2 apagado | Falla al leer sus recursos: `-refresh=false -target=` |
 | Tokens del PBS | Solo tienen los permisos que comparten con su usuario |
 | Disco de contenedor de ZFS a Ceph | ZFS comprime y ext4 sobre RBD no: ct-web (2,4 GB en ZFS) se llenó al 100 % en 4 GB y Docker no arrancaba. Mirar `df` antes de mover y ampliar con `pct resize` (y `disco` en `variables.tf`) |
 | OSD de Ceph en el disco USB | 1 MB/s y 300 ms de latencia: los discos de Ceph van en el NVMe |
@@ -312,6 +310,9 @@ El PC de Eloy llega a las VLANs con `sudo ip route add 10.10.0.0/16 via
 | Virtualización anidada en Windows | Además de `bcdedit`, quitar VBS (`VirtualizationBasedSecurityStatus` = 0) |
 | Apagar el clúster | El último nodo en quedarse solo se reinicia (vigilante de la HA): `ceph osd set noout` y apagar los tres a la vez |
 | Plantillas en pve2 | Su wifi va a 30 KB/s: copiarlas desde pve1 por el cable |
+| Recrear contenedores con HA | Reemplazar a la vez contenedor, `proxmox_haresource` y `proxmox_harule` (`-replace`), o Proxmox no deja borrarlos |
+| Contenedores recreados sin red | OPNsense guarda la MAC vieja en la ARP: un `ping` desde el contenedor a su pasarela la refresca |
+| Copia perdida al arrancar (`repeat_missed`) | Bloquea los contenedores (`lock: backup`) y la HA no los arranca: `pct unlock` y `ha-manager set ... --state started` |
 
 Las incidencias, para el profesor, se anotan en gallego en `documentos/Incidencias.md`.
 

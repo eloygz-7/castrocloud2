@@ -1,0 +1,10 @@
+# ct-zabbix: servidor e web de Zabbix 7.0 (paquetes de Debian), servidor web
+# e MariaDB. O esquema da base de datos vén en zabbix-server-mysql
+# (/usr/share/zabbix-server-mysql/): impórtao Yara.
+paquetes:
+  - zabbix-server-mysql
+  - zabbix-frontend-php
+  - php-fpm
+  - php-mysql
+  - nginx
+  - mariadb-server

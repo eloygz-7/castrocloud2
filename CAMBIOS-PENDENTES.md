@@ -178,3 +178,20 @@ o router apunta a ela e non hai que tocalo nunca máis.
      `for d in $(zpool list -vHP copias | awk '/VBOX_HARDDISK/{print $1}'); do zpool online -e copias $d; done`
      (os discos aparecen co seu id, `ata-VBOX_HARDDISK_…`); comprobar con `zpool list copias`.
   4. Sincronizar: `proxmox-backup-manager sync-job run desde-principal`.
+
+## 2026-12-11 · Sen Docker: servizos sen configurar para Yara, sen ZFS «datos» e VPN
+
+- Commit: o deste día.
+- Aplicado no clúster o 2026-12-11: contedores recreados limpos (Terraform,
+  `-replace` de contedores, HA e regras), pool ZFS `datos` e `zfs-datos`
+  quitados, Ansible novo (só paquetes apt; segunda execución `changed=0`).
+  OPNsense reseteado de fábrica por Eloy.
+- Falta, Eloy:
+  1. `sudo ENDPOINT=<IP pública> ./scripts/vpn-wireguard.sh` no seu equipo.
+  2. Router: porto UDP 51820 cara ao equipo de Eloy (192.168.0.69).
+  3. Usuario `yara@pve` en Proxmox (guía de Yara, apartado 0) e pasarlle por
+     privado `vpn/yara.conf`, o seu contrasinal e o de root dos contedores.
+  4. Copiar o Word ao orixinal (`revisado/…docx`).
+- Falta, Yara: configurar todo seguindo `documentos/Guía de configuración dos servizos.md`.
+- Corte: todos os servizos e a web desde fóra, ata que Yara configure OPNsense
+  e cada servizo.

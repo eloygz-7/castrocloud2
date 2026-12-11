@@ -4,6 +4,11 @@ OPNsense enruta as VLANs da troncal e aplica as regras do cortalumes. Terraform
 crea a máquina virtual (`terraform/opnsense.tf`); a instalación e a
 configuración fanse unha vez, a man, seguindo estes pasos.
 
+> **Desde o 2026-12-11 OPNsense está reseteado de fábrica** e configúrao Yara
+> seguindo `documentos/Guía de configuración dos servizos.md` (apartado 3),
+> que substitúe os apartados 3 a 5 e 7 deste documento. Este queda como
+> referencia da configuración anterior e da instalación desde a ISO.
+
 ## Rede
 
 | Interface OPNsense | Tarxeta | Rede | IP de OPNsense | Que hai |

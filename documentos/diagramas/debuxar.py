@@ -129,31 +129,31 @@ def rede_loxica():
 
 
 def servizos():
-    c = Lenzo(2000, 1000, "Arquitectura de servizos: contedores LXC con Docker dentro")
+    c = Lenzo(2000, 1000, "Arquitectura de servizos: contedores LXC con paquetes de Debian")
     ct = [
-        ("ct-nextcloud", "pve1 · VLAN 10", ["Nginx (web)", "Nextcloud (PHP-FPM)", "cron de Nextcloud", "MySQL 8.4"]),
-        ("ct-web", "pve3 · VLAN 10", ["Nginx (HTTP e HTTPS)", "WordPress (PHP-FPM)", "MySQL 8.4", "WP-CLI (a demanda)"]),
-        ("ct-servizos", "pve3 · VLAN 10", ["lldap (usuarios e grupos)", "Bind9 (DNS castrocloud.lan)"]),
-        ("ct-zabbix", "pve2 · VLAN 20", ["servidor de Zabbix", "web de Zabbix (Nginx)", "MySQL 8.4", "informe diario (Python)"]),
+        ("ct-nextcloud", "pve1 · VLAN 10", ["Nginx (web)", "PHP 8.4-FPM", "Nextcloud (descargado)", "MariaDB"]),
+        ("ct-web", "pve3 · VLAN 10", ["Nginx (HTTP e HTTPS)", "PHP 8.4-FPM", "WordPress (descargado)", "MariaDB"]),
+        ("ct-servizos", "pve3 · VLAN 10", ["OpenLDAP (usuarios e grupos)", "LDAP Account Manager", "Bind9 (DNS castrocloud.lan)"]),
+        ("ct-zabbix", "pve2 · VLAN 20", ["servidor de Zabbix", "web de Zabbix (Nginx, PHP)", "MariaDB"]),
     ]
-    for i, (nome, onde, docker) in enumerate(ct):
+    for i, (nome, onde, paquetes) in enumerate(ct):
         x = 40 + i * 490
         c.caixa(x, 90, x + 450, 640, nome, [], AZUL, GRIS_F, tam_tit=30)
         c.d.text((x + 16, 145), onde, font=fonte(21), fill=GRIS)
-        c.d.text((x + 16, 185), "Debian 13 · Docker Compose", font=fonte(21), fill=GRIS)
-        for j, s in enumerate(docker):
+        c.d.text((x + 16, 185), "Debian 13 · paquetes apt", font=fonte(21), fill=GRIS)
+        for j, s in enumerate(paquetes):
             y = 225 + j * 80
             c.caixa(x + 20, y, x + 430, y + 65, s, [], VERDE, VERDE_F, tam_tit=21)
         c.caixa(x + 20, 560, x + 430, 620, "axente Zabbix 2", [], GRIS, "white", tam_tit=19)
     c.liña((265, 640, 265, 690, 1245, 690), cor=MORADO, grosor=3)
     c.frecha(1245, 690, 640, MORADO)
-    c.d.text((300, 703), "Nextcloud autentica as persoas usuarias en lldap (LDAP, porto 3890)", font=fonte(22), fill=MORADO)
+    c.d.text((300, 703), "Nextcloud autentica as persoas usuarias en OpenLDAP (LDAP, porto 389)", font=fonte(22), fill=MORADO)
     c.frecha(1735, 740, 640, VERDE)
     c.d.text((1300, 748), "Zabbix recibe os datos de todos os axentes", font=fonte(22), fill=VERDE)
-    c.nota(812, ["Todo o software desprega Ansible (roles comun, servizos, nextcloud, wordpress, zabbix, copias_mysql e informe);",
-                 "Terraform crea os contedores, o almacenamento Ceph, a alta dispoñibilidade e as copias.",
-                 "Os datos de cada servizo van en volumes de Docker dentro do disco do seu contedor, en Ceph (tres copias).",
-                 "Ás 01:30, copia-mysql.sh exporta as bases de datos; ás 02:00, o PBS copia todos os contedores."])
+    c.nota(812, ["Terraform crea os contedores, o almacenamento Ceph, a alta dispoñibilidade e as copias.",
+                 "Ansible só instala os paquetes (roles comun e paquetes); a configuración de cada servizo faise a man, cunha guía.",
+                 "Os datos de cada servizo van no disco do seu contedor, en Ceph (tres copias).",
+                 "Ás 02:00 (ou ao arrancar, se o clúster estaba apagado), o PBS copia todos os contedores."])
     c.gardar("diagrama-servizos.png")
 
 
